@@ -1,5 +1,6 @@
 """In-memory extraction (PDF + DOCX + dispatcher): validation, happy path, no writes."""
 
+import base64
 import builtins
 import io
 import tempfile
@@ -8,6 +9,7 @@ from pathlib import Path
 
 import docx
 import pytest
+from docx.document import Document as DocxDocument
 
 from ats_scanner.adapters.extract import SignatureRoutedExtractor, read_bounded
 from ats_scanner.config import (
@@ -16,7 +18,7 @@ from ats_scanner.config import (
     MAX_FILE_BYTES,
     MAX_PAGES,
 )
-from ats_scanner.core.documents import ExtractedDocument, WarningCode
+from ats_scanner.core.documents import ExtractedDocument, StructureKind, WarningCode
 from ats_scanner.core.errors import AppError
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "resumes" / "resume_simple.pdf"
@@ -328,6 +330,59 @@ def test_docx_is_one_page_with_column_order_unfilled() -> None:
     document = extract(DOCX_FIXTURE.read_bytes())
     assert len(document.pages) == 1
     assert document.pages[0].column_text is None
+
+
+_TINY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
+_VML_TEXT_BOX = (
+    '<w:p><w:r><w:pict xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+    'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">'
+    '<v:shape id="_x0000_s1025" type="#_x0000_t202" '
+    'style="position:absolute;width:200pt;height:40pt">'
+    "<v:textbox><w:txbxContent><w:p><w:r><w:t>VML text box evidence</w:t></w:r></w:p>"
+    "</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>"
+)
+
+
+def _docx_bytes(document: DocxDocument) -> bytes:
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+def _docx_with_body_xml(xml: str) -> bytes:
+    document = docx.Document()
+    document.add_paragraph("Sam Sample")
+    data = _docx_bytes(document)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        infos = archive.infolist()
+        parts = {info.filename: archive.read(info.filename) for info in infos}
+    parts["word/document.xml"] = (
+        parts["word/document.xml"]
+        .decode("utf-8")
+        .replace("</w:body>", xml + "</w:body>")
+        .encode("utf-8")
+    )
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as output:
+        for info in infos:
+            output.writestr(info, parts[info.filename])
+    return buffer.getvalue()
+
+
+def test_inline_picture_does_not_create_a_text_box_fact() -> None:
+    document = docx.Document()
+    document.add_paragraph("Sam Sample")
+    document.add_picture(io.BytesIO(_TINY_PNG))
+    extracted = extract(_docx_bytes(document))
+    assert [fact.kind for fact in extracted.structure] == []
+
+
+def test_vml_text_box_creates_a_text_box_fact() -> None:
+    extracted = extract(_docx_with_body_xml(_VML_TEXT_BOX))
+    boxes = [fact for fact in extracted.structure if fact.kind is StructureKind.TEXT_BOX]
+    assert [fact.text for fact in boxes] == ["VML text box evidence"]
 
 
 def test_pk_bytes_with_a_broken_zip_are_bad_docx() -> None:

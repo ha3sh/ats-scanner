@@ -347,19 +347,29 @@ def _docx_part_text(xml: bytes) -> str:
 
 
 def _docx_drawing_facts(xml: bytes) -> list[StructuralFact]:
-    """One fact per drawing element; its own text stays out of the body."""
+    """One fact per text-box drawing; pictures and empty shapes stay silent."""
+
+    def has_text_box_body(element: ET.Element) -> bool:
+        return any(
+            node.tag.endswith("}txbx") or node.tag.endswith("}txbxContent")
+            for node in element.iter()
+        )
+
     root = ET.fromstring(xml)
     facts: list[StructuralFact] = []
     for element in root.iter():
-        if not element.tag.endswith("}drawing"):
+        if not (element.tag.endswith("}drawing") or element.tag.endswith("}pict")):
+            continue
+        if not has_text_box_body(element):
             continue
         text = _xml_text_nodes(element).strip()
+        if not text:
+            continue
         facts.append(
             StructuralFact(
                 kind=StructureKind.TEXT_BOX,
                 page=1,
-                text=text or None,
-                description=None if text else "A drawing shape is present.",
+                text=text,
                 line=1,
             )
         )
