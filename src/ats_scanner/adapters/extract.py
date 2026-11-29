@@ -16,6 +16,7 @@ streaming read that stops above the cap, because declared sizes can lie.
 
 import io
 import re
+import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 from typing import IO
@@ -36,6 +37,8 @@ from ats_scanner.core.documents import (
     ExtractedDocument,
     ExtractedPage,
     ExtractionWarning,
+    StructuralFact,
+    StructureKind,
     WarningCode,
 )
 from ats_scanner.core.errors import AppError
@@ -119,6 +122,9 @@ class PdfplumberExtractor:
                 row_texts: list[str] = []
                 column_texts: list[str | None] = []
                 warnings: list[ExtractionWarning] = []
+                structure: list[StructuralFact] = []
+                edge_counts: dict[tuple[str, str], int] = {}
+                edge_facts: dict[tuple[str, str], StructuralFact] = {}
                 for number, page in enumerate(pdf.pages, start=1):
                     row_texts.append(page.extract_text() or "")
                     boxes = [
@@ -145,6 +151,26 @@ class PdfplumberExtractor:
                                 page=number,
                             )
                         )
+                    structure.extend(_pdf_ruled_grid_facts(page, number))
+                    for edge, text in _pdf_edge_lines(boxes, page.height):
+                        key = (edge, " ".join(text.lower().split()))
+                        edge_counts[key] = edge_counts.get(key, 0) + 1
+                        edge_facts.setdefault(
+                            key,
+                            StructuralFact(
+                                kind=(
+                                    StructureKind.HEADER
+                                    if edge == "header"
+                                    else StructureKind.FOOTER
+                                ),
+                                page=number,
+                                text=text,
+                                line=1,
+                            ),
+                        )
+                for key in sorted(edge_counts):
+                    if edge_counts[key] >= 2:
+                        structure.append(edge_facts[key])
         except PDFPasswordIncorrect:
             raise _code_error("encrypted_pdf") from None
         except PdfminerException:
@@ -162,8 +188,53 @@ class PdfplumberExtractor:
                 ),
                 method=_ATS_SEES_METHOD,
                 warnings=tuple(warnings),
+                structure=tuple(structure),
             )
         raise _code_error("no_extractable_text")
+
+
+def _pdf_ruled_grid_facts(page: object, number: int) -> tuple[StructuralFact, ...]:
+    """One fact when a page has a ruled grid: horizontal and vertical lines."""
+    lines = getattr(page, "lines", None) or []
+    horizontal = {
+        (round(line["top"], 1), round(line["bottom"], 1))
+        for line in lines
+        if abs(line["top"] - line["bottom"]) < 1 and abs(line["x1"] - line["x0"]) > 10
+    }
+    vertical = {
+        (round(line["x0"], 1), round(line["x1"], 1))
+        for line in lines
+        if abs(line["x0"] - line["x1"]) < 1 and abs(line["bottom"] - line["top"]) > 10
+    }
+    if len(horizontal) < 2 or len(vertical) < 2:
+        return ()
+    return (
+        StructuralFact(
+            kind=StructureKind.TABLE,
+            page=number,
+            description="A ruled grid of table lines is visible on this page.",
+            line=1,
+        ),
+    )
+
+
+def _pdf_edge_lines(boxes: list[WordBox], height: float) -> list[tuple[str, str]]:
+    """Short lines at the top or bottom edge, grouped by position and row."""
+    groups: dict[tuple[str, int], list[WordBox]] = {}
+    for box in boxes:
+        if box.top < height * 0.08:
+            edge = "header"
+        elif box.bottom > height * 0.92:
+            edge = "footer"
+        else:
+            continue
+        groups.setdefault((edge, round(box.top / 3)), []).append(box)
+    result: list[tuple[str, str]] = []
+    for (edge, _), group in sorted(groups.items()):
+        text = " ".join(box.text for box in sorted(group, key=lambda box: box.x0)).strip()
+        if text:
+            result.append((edge, text))
+    return result
 
 
 class DocxExtractor:
@@ -189,7 +260,19 @@ class DocxExtractor:
                 # Declared sizes can lie: re-read the document part with a
                 # bounded streaming read that stops above the cap.
                 with archive.open("word/document.xml") as part:
-                    read_bounded(part, MAX_DOCX_UNCOMPRESSED_BYTES)
+                    document_xml = read_bounded(part, MAX_DOCX_UNCOMPRESSED_BYTES)
+                header_footer: list[StructuralFact] = []
+                for name in sorted(names):
+                    if name.startswith("word/header") and name.endswith(".xml"):
+                        kind = StructureKind.HEADER
+                    elif name.startswith("word/footer") and name.endswith(".xml"):
+                        kind = StructureKind.FOOTER
+                    else:
+                        continue
+                    with archive.open(name) as part:
+                        text = _docx_part_text(read_bounded(part, MAX_DOCX_UNCOMPRESSED_BYTES))
+                    if text:
+                        header_footer.append(StructuralFact(kind=kind, page=1, text=text, line=1))
                 if "docProps/app.xml" in names:
                     with archive.open("docProps/app.xml") as part:
                         app_xml = read_bounded(part, _MAX_APP_XML_BYTES)
@@ -200,36 +283,87 @@ class DocxExtractor:
             raise _code_error("bad_docx") from None
 
         try:
-            lines = _document_line_texts(docx.Document(io.BytesIO(data)))
+            document = docx.Document(io.BytesIO(data))
+            lines, structure = _document_lines_and_facts(document)
         except Exception:  # noqa: BLE001 - any parse failure is a bad DOCX
             raise _code_error("bad_docx") from None
+        structure.extend(_docx_drawing_facts(document_xml))
+        structure.extend(header_footer)
 
         if any(line.strip() for line in lines):
             return ExtractedDocument(
                 pages=(ExtractedPage(page_number=1, row_text="\n".join(lines)),),
                 method="python-docx",
+                structure=tuple(structure),
             )
         raise _code_error("no_extractable_text")
 
 
-def _document_line_texts(document: DocxDocument) -> list[str]:
+def _document_lines_and_facts(
+    document: DocxDocument,
+) -> tuple[list[str], list[StructuralFact]]:
     """Body paragraphs and table cell text, interleaved in document order.
 
-    Headers, footers, and text boxes are deliberately not read yet (Day 7
-    owns format findings); this is body content only.
+    Headers, footers and text boxes stay out of the body stream; they become
+    minimal structural facts for the detectors instead.
     """
     from docx.table import Table
     from docx.text.paragraph import Paragraph
 
     lines: list[str] = []
+    facts: list[StructuralFact] = []
     for item in document.iter_inner_content():
         if isinstance(item, Paragraph):
             lines.append(item.text)
         elif isinstance(item, Table):
+            first: tuple[int, str] | None = None
             for row in item.rows:
                 for cell in row.cells:
-                    lines.append(cell.text)
-    return lines
+                    for text in cell.text.splitlines() or [""]:
+                        lines.append(text)
+                        if first is None and text.strip():
+                            first = (len(lines), text.strip())
+            if first is not None:
+                facts.append(
+                    StructuralFact(kind=StructureKind.TABLE, page=1, text=first[1], line=first[0])
+                )
+    return lines, facts
+
+
+def _xml_text_nodes(element: ET.Element) -> str:
+    return "".join(node.text or "" for node in element.iter() if node.tag.endswith("}t"))
+
+
+def _docx_part_text(xml: bytes) -> str:
+    """Paragraph text from a header/footer part, without changing row order."""
+    root = ET.fromstring(xml)
+    lines = [
+        text
+        for paragraph in root.iter()
+        if paragraph.tag.endswith("}p")
+        if (text := _xml_text_nodes(paragraph).strip())
+    ]
+    return "\n".join(lines)
+
+
+def _docx_drawing_facts(xml: bytes) -> list[StructuralFact]:
+    """One fact per drawing element; its own text stays out of the body."""
+    root = ET.fromstring(xml)
+    facts: list[StructuralFact] = []
+    for element in root.iter():
+        if not element.tag.endswith("}drawing"):
+            continue
+        text = _xml_text_nodes(element).strip()
+        facts.append(
+            StructuralFact(
+                kind=StructureKind.TEXT_BOX,
+                page=1,
+                text=text or None,
+                description=None if text else "A drawing shape is present.",
+                line=1,
+            )
+        )
+    return facts
 
 
 def _declared_pages(app_xml: bytes) -> int | None:

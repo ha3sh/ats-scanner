@@ -31,6 +31,32 @@ class ExtractionWarning(BaseModel):
     """1-based page the warning applies to; None when it spans the file."""
 
 
+class StructureKind(StrEnum):
+    """The minimal structural facts detectors need (SPEC §4)."""
+
+    TABLE = "table"
+    TEXT_BOX = "text_box"
+    HEADER = "header"
+    FOOTER = "footer"
+
+
+class StructuralFact(BaseModel):
+    """One in-memory structure observation; no document objects cross layers.
+
+    `text` is exact text from a part or drawing when one exists; `description`
+    covers structure with no readable text. Both are optional so callers can
+    expose only what they actually saw.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: StructureKind
+    page: int = Field(ge=1)
+    text: str | None = None
+    line: int | None = Field(default=None, ge=1)
+    description: str | None = None
+
+
 class ExtractedPage(BaseModel):
     """One page in two possible reading orders."""
 
@@ -51,6 +77,8 @@ class ExtractedDocument(BaseModel):
     pages: tuple[ExtractedPage, ...] = ()
     method: str = Field(min_length=1)
     warnings: tuple[ExtractionWarning, ...] = ()
+    structure: tuple[StructuralFact, ...] = ()
+    """Minimal, in-memory structural facts; empty for older callers."""
 
     @computed_field  # type: ignore[prop-decorator]
     @property

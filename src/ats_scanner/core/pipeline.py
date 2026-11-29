@@ -15,7 +15,7 @@ from ats_scanner.core.alignment import check_alignment
 from ats_scanner.core.contact import find_contact
 from ats_scanner.core.dictionary import SkillEntry
 from ats_scanner.core.documents import ExtractedDocument
-from ats_scanner.core.findings import Finding
+from ats_scanner.core.findings import Finding, sort_findings
 from ats_scanner.core.jd import clean_jd
 from ats_scanner.core.layout import find_layout_findings
 from ats_scanner.core.match import ResumeMatch, build_term_analysis, match_resume
@@ -30,6 +30,7 @@ from ats_scanner.core.report import (
 )
 from ats_scanner.core.score import score_coverage
 from ats_scanner.core.sections import find_sections
+from ats_scanner.core.structure import find_structure_findings
 from ats_scanner.core.terms import JdTerm, extract_terms
 
 
@@ -86,10 +87,12 @@ def analyze_alignment(jd: JdAnalysis, pipeline: PipelineResult) -> Alignment:
 
 
 def analyze_findings(document: ExtractedDocument, pipeline: PipelineResult) -> tuple[Finding, ...]:
-    """Text-based format notes only; never a score or alignment input."""
-    return find_layout_findings(
+    """Text and structure notes in one stable order; never a score input."""
+    text = find_layout_findings(
         document.warnings, pipeline.chosen, pipeline.sections, pipeline.matches
     )
+    structure = find_structure_findings(document.structure, pipeline.chosen, pipeline.contact)
+    return sort_findings((*text, *structure))
 
 
 def analyze_jd(jd_text: str, index: dict[str, SkillEntry]) -> JdAnalysis:

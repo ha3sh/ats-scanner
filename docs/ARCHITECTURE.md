@@ -30,11 +30,14 @@ src/
     core/
       ports.py                 Extractor, TermExtractor, SuggestionProvider
       documents.py             extracted-document model shared with adapters
-                               (row-order and column-order text)
+                               (row-order and column-order text, minimal
+                               structural facts)
       layout.py                column-order detection and text-based findings:
                                a pure two-column heuristic over word boxes
                                (None on weak evidence), plus findings over
                                the chosen page text (see SPEC §4)
+      structure.py             structure-based findings over minimal facts;
+                               no document parser objects enter core
       errors.py                SPEC §5 error codes and AppError (no FastAPI;
                                adapters and core raise it, api translates it)
       sections.py              section and contact detection
@@ -46,7 +49,7 @@ src/
       score.py                 weights and weighted coverage only
       alignment.py             title/seniority and experience alignment
       findings.py              pure Finding model and deterministic ordering;
-                               text-based detectors live in layout.py
+                               detectors live in layout.py and structure.py
       suggestions.py           suggestion templates
       report.py                Pydantic report models
     data/

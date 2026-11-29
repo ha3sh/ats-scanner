@@ -252,10 +252,13 @@ is always "JD term coverage", never an "ATS score".
     label — icon-only contact rows may not survive plain-text extraction.
 11. Very long resume (more than 2 pages) — informational, low severity.
 
-Part 1 of Day 7 implements the text-based subset: `columns_suspected` (from
-the existing extraction warning), ambiguous numeric/mixed/two-digit dates and
-heading degeneration. Tables, text boxes, headers/footers and icon-only
-contact remain for part 2.
+Day 7 parts 1–2 implement the evidence-backed subset: `columns_suspected`
+(from the existing extraction warning), ambiguous numeric/mixed/two-digit
+dates, heading degeneration, `tables_detected`, `text_boxes_detected`,
+`header_footer_content`, `contact_only_in_header_footer` and
+`icon_only_contact`. Extractors expose only minimal in-memory structural
+facts; no document parser object crosses into core. The other list items above
+remain unimplemented.
 
 Image-only or no-extractable-text documents are a hard error, not a finding.
 
@@ -385,9 +388,11 @@ Implemented today (later pipeline days extend it):
   `heading_degeneration_spaced`, `heading_degeneration_creative`,
   `heading_degeneration_missing_experience`,
   `heading_degeneration_missing_education`,
-  `heading_degeneration_missing_skills`. Titles, details and fixes use generic
-  wording: no vendor names, no verdict or pass/fail language, and never
-  "ATS score".
+  `heading_degeneration_missing_skills`, `tables_detected`,
+  `text_boxes_detected`, `header_footer_content`,
+  `contact_only_in_header_footer`, `icon_only_contact`. Titles, details and
+  fixes use generic wording: no vendor names, no verdict or pass/fail language,
+  and never "ATS score".
 
 Remaining for later days:
 
