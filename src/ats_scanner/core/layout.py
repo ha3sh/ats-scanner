@@ -32,10 +32,22 @@ Either the evidence is strong enough to reorder the text, or the answer
 is None and the row order stays the only view.
 """
 
-from collections.abc import Sequence
+import re
+from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 from pydantic import BaseModel, ConfigDict
+
+from ats_scanner.core.documents import ExtractionWarning, WarningCode
+from ats_scanner.core.findings import (
+    Finding,
+    FindingEvidence,
+    FindingLocation,
+    FindingSeverity,
+    sort_findings,
+)
+from ats_scanner.core.report import SectionFinding, SectionName
+from ats_scanner.core.sections import SECTION_ALIASES, is_heading, normalize_heading
 
 MIN_WORDS = 12
 MIN_GUTTER_FRACTION = 0.03
@@ -241,3 +253,322 @@ def _compose(
             continue
         text_blocks.append("\n".join(" ".join(word.text for word in line.words) for line in block))
     return "\n\n".join(text_blocks)
+
+
+# --- text-based findings (Day 7 part 1) --------------------------------------
+# These detectors never re-run a layout heuristic: columns_suspected is derived
+# from the extraction warning. The rest require an explicit text cue, so the
+# absence of a cue means silence, not a guess.
+
+
+class _TextLine(NamedTuple):
+    text: str
+    page: int
+    line: int
+
+
+_MONTH_WORDS = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec"
+_AMBIGUOUS_NUMERIC = re.compile(
+    r"(?<!\d)(?P<value>(?:0?[1-9]|1[0-2])/(?:0?[1-9]|1[0-2])/(?:19|20)\d{2})(?!\d)"
+)
+_MONTH_YEAR = re.compile(
+    rf"(?<!\w)(?P<value>(?:{_MONTH_WORDS})[a-z]*\.?\s+(?:\d{{1,2}},?\s+)?"
+    r"(?:19|20)\d{2})(?!\d)",
+    re.IGNORECASE,
+)
+_NUMERIC_MONTH_YEAR = re.compile(r"(?<!\d)(?P<value>(?:0?[1-9]|1[0-2])/(?:19|20)\d{2})(?!\d)")
+_TWO_DIGIT_NUMERIC = re.compile(r"(?<!\d)(?P<value>\d{1,2}/\d{1,2}/\d{2})(?!\d)")
+_TWO_DIGIT_MONTH = re.compile(
+    rf"(?<!\w)(?P<value>(?:{_MONTH_WORDS})[a-z]*\.?\s+'?\d{{2}})(?!\d)",
+    re.IGNORECASE,
+)
+
+_ALL_ALIASES = {alias: name for name, aliases in SECTION_ALIASES.items() for alias in aliases}
+_CREATIVE_ALIASES = {
+    "where i've been": SectionName.EXPERIENCE,
+    "what i've done": SectionName.EXPERIENCE,
+    "work i've done": SectionName.EXPERIENCE,
+    "where i studied": SectionName.EDUCATION,
+    "things i know": SectionName.SKILLS,
+    "my toolkit": SectionName.SKILLS,
+}
+_SKILLS_CUE = re.compile(
+    r"^(?:languages|technologies|tools|frameworks|databases|platforms|libraries)\s*:",
+    re.IGNORECASE,
+)
+_EDUCATION_CUE = re.compile(
+    r"\b(?:b\.?s\.?(?:c\.?)?|b\.?a\.?|m\.?s\.?(?:c\.?)?|ph\.?d\.?"
+    r"|bachelor|master|doctorate)(?!\w)",
+    re.IGNORECASE,
+)
+_ROLE_NOUNS = frozenset(
+    {
+        "engineer",
+        "developer",
+        "architect",
+        "analyst",
+        "scientist",
+        "manager",
+        "designer",
+        "consultant",
+        "administrator",
+        "specialist",
+    }
+)
+_DATE_RANGE_CUE = re.compile(
+    r"(?:19|20)\d{2}\s*(?:-|–|—|to)\s*(?:(?:19|20)\d{2}|present|current|now)",
+    re.IGNORECASE,
+)
+
+
+def find_layout_findings(
+    warnings: Sequence[ExtractionWarning],
+    chosen: Sequence[str],
+    sections: Sequence[SectionFinding],
+) -> tuple[Finding, ...]:
+    """Text-based findings over the chosen reading order; never a score input."""
+    lines = _text_lines(chosen)
+    findings: list[Finding] = []
+    columns = _columns_finding(warnings, lines)
+    if columns is not None:
+        findings.append(columns)
+    findings.extend(_ambiguous_findings(lines))
+    findings.extend(_heading_findings(lines, sections))
+    return sort_findings(findings)
+
+
+def _text_lines(chosen: Sequence[str]) -> tuple[_TextLine, ...]:
+    return tuple(
+        _TextLine(raw.strip(), page_number, line_number)
+        for page_number, page_text in enumerate(chosen, start=1)
+        for line_number, raw in enumerate(page_text.splitlines(), start=1)
+        if raw.strip()
+    )
+
+
+def _finding(
+    finding_id: str,
+    title: str,
+    detail: str,
+    line: _TextLine,
+    *,
+    fix: str,
+    text: str | None = None,
+) -> Finding:
+    evidence_text = line.text if text is None else text
+    return Finding(
+        id=finding_id,
+        severity=FindingSeverity.WARNING,
+        title=title,
+        detail=detail,
+        evidence=FindingEvidence(text=evidence_text, page=line.page, line=line.line),
+        location=FindingLocation(page=line.page, line=line.line),
+        fix=fix,
+    )
+
+
+def _columns_finding(
+    warnings: Sequence[ExtractionWarning], lines: Sequence[_TextLine]
+) -> Finding | None:
+    """Reuse the extraction warning; pick a resume line as evidence."""
+    reported = [warning for warning in warnings if warning.code is WarningCode.COLUMNS_SUSPECTED]
+    if not reported:
+        return None
+    page = reported[0].page or 1
+    line = next((candidate for candidate in lines if candidate.page == page), None)
+    if line is None:
+        return None
+    return _finding(
+        "columns_suspected",
+        "Two-column layout suspected",
+        "Column order was re-read because two columns were suspected; the "
+        "extracted stream may interleave sidebar and main text.",
+        line,
+        fix="Use one clear reading order and keep sidebars visually separate from the main text.",
+    )
+
+
+def _ambiguous_findings(lines: Sequence[_TextLine]) -> list[Finding]:
+    findings: list[Finding] = []
+    ambiguous = _first_match(lines, _AMBIGUOUS_NUMERIC)
+    if ambiguous is not None:
+        line, value = ambiguous
+        findings.append(
+            _finding(
+                "ambiguous_date_format_numeric",
+                "Ambiguous numeric date",
+                f"Both parts of {value} can be a month, so day and month cannot be told apart.",
+                line,
+                text=value,
+                fix="Write it as a month name plus day and year, such as 'March 4, 2021'.",
+            )
+        )
+
+    named = _first_match(lines, _MONTH_YEAR)
+    numeric = _first_match(lines, _NUMERIC_MONTH_YEAR)
+    if named is not None and numeric is not None:
+        line, value = numeric
+        findings.append(
+            _finding(
+                "ambiguous_date_format_mixed",
+                "Mixed date formats",
+                "Month names and numeric months are mixed, so the resume gives "
+                "two different date styles.",
+                line,
+                text=value,
+                fix="Use one date style throughout, such as 'Jan 2020' or '01/2020'.",
+            )
+        )
+
+    short_year = _first_match_any(lines, (_TWO_DIGIT_MONTH, _TWO_DIGIT_NUMERIC))
+    if short_year is not None:
+        line, value = short_year
+        findings.append(
+            _finding(
+                "ambiguous_date_format_two_digit",
+                "Two-digit year",
+                f"The year in {value} is abbreviated, so the century is not explicit.",
+                line,
+                text=value,
+                fix="Write the full four-digit year, for example 'Jan 2022'.",
+            )
+        )
+    return findings
+
+
+def _first_match(
+    lines: Sequence[_TextLine], pattern: re.Pattern[str]
+) -> tuple[_TextLine, str] | None:
+    for line in lines:
+        match = pattern.search(line.text)
+        if match is not None:
+            return line, match.group("value")
+    return None
+
+
+def _first_match_any(
+    lines: Sequence[_TextLine], patterns: Sequence[re.Pattern[str]]
+) -> tuple[_TextLine, str] | None:
+    for line in lines:
+        matches = [
+            match
+            for match in (pattern.search(line.text) for pattern in patterns)
+            if match is not None
+        ]
+        if matches:
+            first = min(matches, key=lambda match: match.start())
+            return line, first.group("value")
+    return None
+
+
+def _heading_findings(
+    lines: Sequence[_TextLine], sections: Sequence[SectionFinding]
+) -> list[Finding]:
+    findings: list[Finding] = []
+    for line in lines:
+        spaced = _spaced_heading(line)
+        if spaced is not None:
+            findings.append(spaced)
+        creative = _creative_heading(line)
+        if creative is not None:
+            findings.append(creative)
+    findings.extend(_missing_headings(lines, sections))
+    return findings
+
+
+def _spaced_heading(line: _TextLine) -> Finding | None:
+    tokens = line.text.strip().rstrip(":").split()
+    if len(tokens) < 3 or not all(len(token) == 1 and token.isalpha() for token in tokens):
+        return None
+    name = _ALL_ALIASES.get("".join(tokens).lower())
+    if name is None:
+        return None
+    return _finding(
+        "heading_degeneration_spaced",
+        "Section heading uses spaced letters",
+        f"The heading '{line.text}' is only recognizable as '{name.value}' "
+        "after spaces are removed.",
+        line,
+        fix=f"Write the heading as plain text, such as '{name.value.title()}'.",
+    )
+
+
+def _creative_heading(line: _TextLine) -> Finding | None:
+    if not is_heading(line.text):
+        return None
+    normalized = normalize_heading(line.text).replace("\u2019", "'")
+    name = _CREATIVE_ALIASES.get(normalized)
+    if name is None:
+        return None
+    return _finding(
+        "heading_degeneration_creative",
+        "Creative section heading",
+        f"The heading '{line.text}' stands in for the standard '{name.value}' section.",
+        line,
+        fix=f"Use the plain heading '{name.value.title()}' so the section is recognized consistently.",
+    )
+
+
+def _missing_headings(
+    lines: Sequence[_TextLine], sections: Sequence[SectionFinding]
+) -> list[Finding]:
+    found = {finding.name for finding in sections if finding.found}
+    findings: list[Finding] = []
+    if SectionName.SKILLS not in found:
+        line = _first_line(lines, lambda text: _SKILLS_CUE.match(text) is not None)
+        if line is not None:
+            findings.append(
+                _finding(
+                    "heading_degeneration_missing_skills",
+                    "Missing standard skills heading",
+                    "Skill content appears on this line, but no standard skills heading was found.",
+                    line,
+                    fix="Add a plain 'Skills' heading above the skill list.",
+                )
+            )
+    if SectionName.EDUCATION not in found:
+        line = _first_line(lines, lambda text: _EDUCATION_CUE.search(text) is not None)
+        if line is not None:
+            findings.append(
+                _finding(
+                    "heading_degeneration_missing_education",
+                    "Missing standard education heading",
+                    "Degree content appears on this line, but no standard education heading was found.",
+                    line,
+                    fix="Add a plain 'Education' heading above the degree and school lines.",
+                )
+            )
+    if SectionName.EXPERIENCE not in found:
+        line = _experience_content_line(lines)
+        if line is not None:
+            findings.append(
+                _finding(
+                    "heading_degeneration_missing_experience",
+                    "Missing standard experience heading",
+                    "Role and date content appears here, but no standard experience heading was found.",
+                    line,
+                    fix="Add a plain 'Experience' heading above the role and date lines.",
+                )
+            )
+    return findings
+
+
+def _first_line(lines: Sequence[_TextLine], matches: Callable[[str], bool]) -> _TextLine | None:
+    for line in lines:
+        if matches(line.text):
+            return line
+    return None
+
+
+def _experience_content_line(lines: Sequence[_TextLine]) -> _TextLine | None:
+    for index, line in enumerate(lines):
+        words = set(re.findall(r"[a-z]+", line.text.lower()))
+        if not words & _ROLE_NOUNS:
+            continue
+        if re.search(r",|\bat\b", line.text, re.IGNORECASE) is None:
+            continue
+        if any(
+            _DATE_RANGE_CUE.search(next_line.text) for next_line in lines[index + 1 : index + 3]
+        ):
+            return line
+    return None

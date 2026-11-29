@@ -256,5 +256,23 @@
         "line": 23
       }
     }
-  }
+  },
+  "findings": [
+    {
+      "id": "columns_suspected",
+      "severity": "warning",
+      "title": "Two-column layout suspected",
+      "detail": "Column order was re-read because two columns were suspected; the extracted stream may interleave sidebar and main text.",
+      "evidence": {
+        "text": "Sam Sample",
+        "page": 1,
+        "line": 1
+      },
+      "location": {
+        "page": 1,
+        "line": 1
+      },
+      "fix": "Use one clear reading order and keep sidebars visually separate from the main text."
+    }
+  ]
 }

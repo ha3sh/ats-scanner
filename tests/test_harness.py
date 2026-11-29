@@ -30,6 +30,7 @@ OK_FACTS = FixtureFacts(
     warning_codes=frozenset(),
     coverage=(0.0, 5.0),
     alignment={"title": "differs", "seniority": "unknown", "experience": "aligned"},
+    finding_ids=frozenset({"columns_suspected", "ambiguous_date_format_numeric"}),
 )
 
 ERROR_FACTS = FixtureFacts(
@@ -134,6 +135,22 @@ def test_alignment_fails_loudly_on_an_unknown_check_name() -> None:
     messages = check({"alignment": {"vibe": "aligned"}}, OK_FACTS)
     assert len(messages) == 1
     assert "vibe" in messages[0]
+
+
+def test_finding_ids_compare_as_a_subset() -> None:
+    assert check({"finding_ids": ["columns_suspected"]}, OK_FACTS) == []
+    messages = check(
+        {"finding_ids": ["columns_suspected", "heading_degeneration_missing_skills"]},
+        OK_FACTS,
+    )
+    assert len(messages) == 1
+    assert "heading_degeneration_missing_skills" in messages[0]
+
+
+def test_finding_ids_must_be_a_list_of_strings() -> None:
+    messages = check({"finding_ids": "columns_suspected"}, OK_FACTS)
+    assert len(messages) == 1
+    assert "list" in messages[0]
 
 
 JD_CLEANED = CleanedJd(

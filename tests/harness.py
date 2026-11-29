@@ -14,6 +14,7 @@ asserting a SUBSET of the result. Allowed keys, all optional:
 - `covered_weight`, `total_weight`: exact weighted coverage numerator and
   denominator against the shared JD fixture, compared as floats
 - `alignment`: object with title/seniority/experience status strings only
+- `finding_ids`: finding ids that must be present (subset check)
 
 JD fixtures use `kept`/`removed` (block lists) plus `terms` (a subset
 check: list of {canonical, weight?} that must all be present) and
@@ -35,7 +36,7 @@ from ats_scanner.core.alignment import check_alignment
 from ats_scanner.core.dictionary import SkillEntry, build_index
 from ats_scanner.core.errors import AppError
 from ats_scanner.core.jd import CleanedJd, clean_jd
-from ats_scanner.core.pipeline import analyze, analyze_terms
+from ats_scanner.core.pipeline import analyze, analyze_findings, analyze_terms
 from ats_scanner.core.report import AlignmentStatus, SectionName
 from ats_scanner.core.terms import JdTerm, extract_terms
 
@@ -50,6 +51,7 @@ _ALLOWED_KEYS = frozenset(
         "covered_weight",
         "total_weight",
         "alignment",
+        "finding_ids",
     }
 )
 JD_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "jds" / "jd_structured.txt"
@@ -70,6 +72,7 @@ class FixtureFacts:
     warning_codes: frozenset[str]
     coverage: tuple[float, float] | None = None
     alignment: dict[str, str] | None = None
+    finding_ids: frozenset[str] = frozenset()
 
 
 def run_fixture(path: Path) -> FixtureFacts:
@@ -91,6 +94,7 @@ def run_fixture(path: Path) -> FixtureFacts:
     jd_facts = run_jd(JD_FIXTURE)
     _, score = analyze_terms(jd_facts.terms, result, index)
     alignment = check_alignment(jd_facts.cleaned, result.chosen, result.sections)
+    findings = analyze_findings(document, result)
     return FixtureFacts(
         error=None,
         reading_order=tuple(result.reading_order),
@@ -107,6 +111,7 @@ def run_fixture(path: Path) -> FixtureFacts:
             name: getattr(alignment, name).status.value
             for name in ("title", "seniority", "experience")
         },
+        finding_ids=frozenset(finding.id for finding in findings),
     )
 
 
@@ -143,7 +148,22 @@ def check(expected: dict[str, object], actual: FixtureFacts) -> list[str]:
     _check_warning_codes(expected, actual, messages)
     _check_coverage(expected, actual, messages)
     _check_alignment(expected, actual, messages)
+    _check_finding_ids(expected, actual, messages)
     return messages
+
+
+def _check_finding_ids(
+    expected: dict[str, object], actual: FixtureFacts, messages: list[str]
+) -> None:
+    value = expected.get("finding_ids")
+    if value is None:
+        return
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        messages.append("'finding_ids' must be a list of finding id strings")
+        return
+    missing = sorted(set(value) - actual.finding_ids)
+    if missing:
+        messages.append(f"finding_ids: expected {missing}, got {sorted(actual.finding_ids)}")
 
 
 def _check_alignment(

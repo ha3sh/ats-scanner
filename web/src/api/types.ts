@@ -170,6 +170,29 @@ export type Alignment = {
   experience: AlignmentCheck;
 };
 
+export type FindingEvidence = {
+  text: string;
+  page: number;
+  line: number;
+};
+
+export type FindingLocation = {
+  page: number;
+  line: number;
+};
+
+export type FindingSeverity = "info" | "warning";
+
+export type Finding = {
+  id: string;
+  severity: FindingSeverity;
+  title: string;
+  detail: string;
+  evidence: FindingEvidence;
+  location: FindingLocation;
+  fix: string;
+};
+
 export type ReportMeta = {
   filename: string;
   size_bytes: number;
@@ -205,6 +228,7 @@ export type AnalysisReport = {
   terms: TermAnalysis;
   score: CoverageScore;
   alignment: Alignment;
+  findings: Finding[];
 };
 
 export type ErrorEnvelope = {

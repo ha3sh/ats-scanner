@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ats_scanner.core.documents import ExtractionWarning
+from ats_scanner.core.findings import Finding
 from ats_scanner.core.jd import CleanedJd
 from ats_scanner.core.terms import JdTerm
 
@@ -265,3 +266,5 @@ class AnalysisReport(BaseModel):
     """Weighted JD term coverage; numerator and denominator exposed exactly."""
     alignment: Alignment
     """Informational title/seniority/experience comparison, separate from score."""
+    findings: tuple[Finding, ...]
+    """Evidence-backed format notes; informational, never a score input."""

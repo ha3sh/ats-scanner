@@ -229,9 +229,13 @@ the footer line surfaces the versions and hash. There is no re-run button.
 
 ## 4. Findings
 
-Every finding carries an id, severity (`critical`, `warning`, `info`), title,
-detail, evidence snippet, location (page, paragraph, or section), and a
-suggested fix. No vibes, no unsupported claims.
+Every finding carries a stable id, severity (`warning` or `info`), title,
+detail, exact evidence text with its 1-based page and line, a matching
+`location` {page, line}, and one concrete repair sentence in `fix`. No vibes,
+no unsupported claims: a detector stays silent whenever the evidence is not
+clear. Findings are informational — they never change `score` or `alignment`,
+no wording suggests pass/fail, no vendor name appears, and the headline metric
+is always "JD term coverage", never an "ATS score".
 
 1. No email detected.
 2. No phone detected.
@@ -247,6 +251,11 @@ suggested fix. No vibes, no unsupported claims.
 10. Contact details expressed only as icons or glyphs, with no adjacent text
     label — icon-only contact rows may not survive plain-text extraction.
 11. Very long resume (more than 2 pages) — informational, low severity.
+
+Part 1 of Day 7 implements the text-based subset: `columns_suspected` (from
+the existing extraction warning), ambiguous numeric/mixed/two-digit dates and
+heading degeneration. Tables, text boxes, headers/footers and icon-only
+contact remain for part 2.
 
 Image-only or no-extractable-text documents are a hard error, not a finding.
 
@@ -367,11 +376,22 @@ Implemented today (later pipeline days extend it):
 - `alignment`: title, seniority, experience — each with status ("aligned",
   "differs" or "unknown"), `jd_evidence` {text, line} and `resume_evidence`
   {text, page, line}; informational, separate from `score`
+- `findings[]`: stable `id`, severity (`warning` or `info`), title, detail,
+  `evidence` {text, page, line} holding the exact matched text, `location`
+  {page, line} and one concrete `fix` sentence; fixed order (severity, page,
+  line, id); informational, never a `score` input. Stable ids in this release:
+  `columns_suspected`, `ambiguous_date_format_numeric`,
+  `ambiguous_date_format_mixed`, `ambiguous_date_format_two_digit`,
+  `heading_degeneration_spaced`, `heading_degeneration_creative`,
+  `heading_degeneration_missing_experience`,
+  `heading_degeneration_missing_education`,
+  `heading_degeneration_missing_skills`. Titles, details and fixes use generic
+  wording: no vendor names, no verdict or pass/fail language, and never
+  "ATS score".
 
 Remaining for later days:
 
 - `verdict`: one-line sentence
-- `findings[]`: id, severity, title, detail, evidence, location, fix
 - `suggestions[]`: finding id, text
 - `disclaimers`
 
