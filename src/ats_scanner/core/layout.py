@@ -46,6 +46,7 @@ from ats_scanner.core.findings import (
     FindingSeverity,
     sort_findings,
 )
+from ats_scanner.core.match import ResumeMatch
 from ats_scanner.core.report import SectionFinding, SectionName
 from ats_scanner.core.sections import SECTION_ALIASES, is_heading, normalize_heading
 
@@ -297,8 +298,8 @@ _SKILLS_CUE = re.compile(
     re.IGNORECASE,
 )
 _EDUCATION_CUE = re.compile(
-    r"\b(?:b\.?s\.?(?:c\.?)?|b\.?a\.?|m\.?s\.?(?:c\.?)?|ph\.?d\.?"
-    r"|bachelor|master|doctorate)(?!\w)",
+    r"\b(?:bachelor\s+(?:of|in)|master\s+(?:of|in)|b\.s\.?c\.?|m\.s\.?c\.?"
+    r"|b\.tech|m\.tech|b\.e\.?|ph\.?d\.?|university|college|institute)(?!\w)",
     re.IGNORECASE,
 )
 _ROLE_NOUNS = frozenset(
@@ -325,6 +326,7 @@ def find_layout_findings(
     warnings: Sequence[ExtractionWarning],
     chosen: Sequence[str],
     sections: Sequence[SectionFinding],
+    matches: Sequence[ResumeMatch],
 ) -> tuple[Finding, ...]:
     """Text-based findings over the chosen reading order; never a score input."""
     lines = _text_lines(chosen)
@@ -333,7 +335,7 @@ def find_layout_findings(
     if columns is not None:
         findings.append(columns)
     findings.extend(_ambiguous_findings(lines))
-    findings.extend(_heading_findings(lines, sections))
+    findings.extend(_heading_findings(lines, sections, matches))
     return sort_findings(findings)
 
 
@@ -462,7 +464,9 @@ def _first_match_any(
 
 
 def _heading_findings(
-    lines: Sequence[_TextLine], sections: Sequence[SectionFinding]
+    lines: Sequence[_TextLine],
+    sections: Sequence[SectionFinding],
+    matches: Sequence[ResumeMatch],
 ) -> list[Finding]:
     findings: list[Finding] = []
     for line in lines:
@@ -472,7 +476,7 @@ def _heading_findings(
         creative = _creative_heading(line)
         if creative is not None:
             findings.append(creative)
-    findings.extend(_missing_headings(lines, sections))
+    findings.extend(_missing_headings(lines, sections, matches))
     return findings
 
 
@@ -510,13 +514,15 @@ def _creative_heading(line: _TextLine) -> Finding | None:
 
 
 def _missing_headings(
-    lines: Sequence[_TextLine], sections: Sequence[SectionFinding]
+    lines: Sequence[_TextLine],
+    sections: Sequence[SectionFinding],
+    matches: Sequence[ResumeMatch],
 ) -> list[Finding]:
     found = {finding.name for finding in sections if finding.found}
     findings: list[Finding] = []
     if SectionName.SKILLS not in found:
         line = _first_line(lines, lambda text: _SKILLS_CUE.match(text) is not None)
-        if line is not None:
+        if line is not None and _has_skill_term(line, matches):
             findings.append(
                 _finding(
                     "heading_degeneration_missing_skills",
@@ -551,6 +557,11 @@ def _missing_headings(
                 )
             )
     return findings
+
+
+def _has_skill_term(line: _TextLine, matches: Sequence[ResumeMatch]) -> bool:
+    """True when the dictionary matcher found a skill term on this exact line."""
+    return any(match.page == line.page and match.line == line.line for match in matches)
 
 
 def _first_line(lines: Sequence[_TextLine], matches: Callable[[str], bool]) -> _TextLine | None:

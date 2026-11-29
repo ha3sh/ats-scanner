@@ -87,7 +87,9 @@ def analyze_alignment(jd: JdAnalysis, pipeline: PipelineResult) -> Alignment:
 
 def analyze_findings(document: ExtractedDocument, pipeline: PipelineResult) -> tuple[Finding, ...]:
     """Text-based format notes only; never a score or alignment input."""
-    return find_layout_findings(document.warnings, pipeline.chosen, pipeline.sections)
+    return find_layout_findings(
+        document.warnings, pipeline.chosen, pipeline.sections, pipeline.matches
+    )
 
 
 def analyze_jd(jd_text: str, index: dict[str, SkillEntry]) -> JdAnalysis:

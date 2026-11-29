@@ -53,7 +53,9 @@ def _findings(*pages: str, warnings: tuple[ExtractionWarning, ...] = ()) -> tupl
         warnings=warnings,
     )
     pipeline = analyze(document, _index())
-    return find_layout_findings(document.warnings, pipeline.chosen, pipeline.sections)
+    return find_layout_findings(
+        document.warnings, pipeline.chosen, pipeline.sections, pipeline.matches
+    )
 
 
 def _fixture_document(name: str) -> ExtractedDocument:
@@ -204,6 +206,18 @@ def test_standard_skills_heading_suppresses_the_cue() -> None:
     )
 
 
+def test_spoken_languages_do_not_trigger_missing_skills() -> None:
+    assert "heading_degeneration_missing_skills" not in _ids(
+        _findings("Sam Sample\nLanguages: English, Hindi")
+    )
+
+
+def test_dictionary_skill_terms_trigger_missing_skills() -> None:
+    assert "heading_degeneration_missing_skills" in _ids(
+        _findings("Sam Sample\nLanguages: Python, SQL")
+    )
+
+
 def test_missing_education_and_experience_headings_use_clear_content() -> None:
     education = _one(
         _findings("Sam Sample\nB.Sc. Computer Science, Example University\n2014 - 2018"),
@@ -215,6 +229,18 @@ def test_missing_education_and_experience_headings_use_clear_content() -> None:
     )
     assert education.evidence.text == "B.Sc. Computer Science, Example University"
     assert experience.evidence.text == "Data Engineer, Acme"
+
+
+def test_bare_ms_and_master_do_not_trigger_missing_education() -> None:
+    assert "heading_degeneration_missing_education" not in _ids(
+        _findings("Sam Sample\nMS Excel / Scrum Master")
+    )
+
+
+def test_degree_or_school_cue_triggers_missing_education() -> None:
+    assert "heading_degeneration_missing_education" in _ids(
+        _findings("Sam Sample\nB.Tech Computer Science, Example University")
+    )
 
 
 # --- fixtures, ordering and isolation ----------------------------------------
