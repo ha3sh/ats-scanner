@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "rea
 
 import Alignment from "./Alignment";
 import Coverage from "./Coverage";
+import Findings from "./Findings";
 import JdDiff from "./JdDiff";
 import type {
   AnalysisReport,
@@ -376,6 +377,7 @@ export default function App() {
             terms={phase.report.terms}
           />
           <Alignment alignment={phase.report.alignment} />
+          <Findings findings={phase.report.findings} />
 
           <JdDiff jd={phase.report.jd} />
 
