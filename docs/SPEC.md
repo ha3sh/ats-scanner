@@ -399,6 +399,13 @@ Implemented today (later pipeline days extend it):
   `fix`. Deterministic (no model, no randomness); informational, never a
   `score`, `alignment` or `findings` input.
 
+**Schema freeze.** The report contract is frozen at v1 and committed as
+`tests/fixtures/report.schema.json`, generated from the Pydantic models by
+`uv run poe schema`. `web/src/api/types.ts` is generated from that schema by
+`uv run poe types`. `uv run poe check` fails on drift in either file. Any field
+change requires regenerating the schema and bumping `schema_version` if it
+breaks compatibility.
+
 Remaining for later days:
 
 - `verdict`: one-line sentence

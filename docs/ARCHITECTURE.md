@@ -71,6 +71,9 @@ tests/
   fixtures/                    synthetic resumes and JDs, no real personal data
   harness.py                   eval harness: fixture -> facts, compared against
                                a `*.expected.json` subset beside each fixture
+  update_sample.py             regenerates the golden sample report
+  update_schema.py             regenerates the frozen report JSON Schema
+  update_types.py              regenerates web/src/api/types.ts from the schema
   test_*.py
 ```
 
@@ -169,9 +172,10 @@ uv run ats-build
 ```
 
 This runs `npm ci` (internet required once) and `npm run build` in `web/`. Vite
-writes directly to `src/ats_scanner/static` (with `emptyOutDir`), and the OpenAPI
-type generation step writes `web/src/api/types.ts`. No copy step exists, so
-there is no second copy to drift.
+writes directly to `src/ats_scanner/static` (with `emptyOutDir`). Type
+generation is a separate, deliberate step (below), so a stale schema cannot be
+rewritten silently during a build. No copy step exists, so there is no second
+copy to drift.
 
 Development loop:
 
@@ -190,13 +194,19 @@ and building the frontend (`npm ci`) need internet once.
 
 1. Report models live in `core/report.py` (Pydantic). They are the single source
    of truth for the API shape.
-2. FastAPI derives OpenAPI from those models.
-3. `uv run ats-build` runs `openapi-typescript` against the app's OpenAPI
-   document and writes `web/src/api/types.ts`. The file is committed.
+2. `uv run poe schema` runs `tests/update_schema.py` and writes the committed
+   JSON Schema snapshot at `tests/fixtures/report.schema.json`.
+3. `uv run poe types` runs `tests/update_types.py` and writes
+   `web/src/api/types.ts` from that schema. The file is committed and starts
+   with a "generated, do not edit" header.
 4. The frontend imports those types; no hand-maintained duplicate interfaces.
-5. A pytest test validates fixture report JSON against the Pydantic models, so a
-   schema change fails tests rather than silently breaking the UI.
-6. `tests/fixtures/report.sample.json` validates against the report models and is
+   Exported names stay stable (`AnalysisReport`, `Finding`, `Suggestion`, …).
+5. `uv run poe check` runs both generators in `--check` mode, so schema or type
+   drift fails CI instead of silently breaking the UI.
+6. Fixture report JSON validates against the Pydantic models (the same models
+   the schema comes from), so a schema change fails tests too. `jsonschema` is
+   deliberately not a dependency.
+7. `tests/fixtures/report.sample.json` validates against the report models and is
    the fixture UI work builds against before the pipeline is complete.
 
 Schema changes require bumping `schema_version`. The report also carries

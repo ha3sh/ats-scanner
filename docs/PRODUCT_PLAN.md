@@ -39,9 +39,9 @@ and eval-harness work is test-first and grows daily from Day 2. Day 1 is done
 (CI green on ubuntu-latest and windows-latest). Days 2 and 3 are done. Day 4 is
 done (page/paragraph mapping is folded into Day 6, where evidence spans arrive).
 Days 5 and 6 are done. Day 7 is done: backend findings, text-based and
-structure-based detectors, and their rendering in the page. Day 8 is in
-progress (parts 1–2 done): deterministic suggestions, evidence navigation and
-copy-report; schema freeze and type generation remain.
+structure-based detectors, and their rendering in the page. Day 8 is done:
+deterministic suggestions, evidence navigation, copy-report, the frozen JSON
+Schema and generated TypeScript types.
 
 | Day | Feature | One line | Effort |
 | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ copy-report; schema freeze and type generation remain.
 | 5 (done) | JD-cleaning diff + terms | Required `job_description` on POST /api/analyze (≥200 non-space chars, ≤20k); `pipeline.analyze_jd` returns cleaned blocks + terms and the report carries them; the page shows the JD before/after boilerplate strip with term chips; `dictionary.json` loads and validates | M |
 | 6 (done) | Weighted coverage + near-misses + alignment | One matcher over JD and chosen resume text with exact spans; deterministic weighted coverage with exposed numerator/denominator and harness facts; near-misses shown, never counted; title/seniority and experience alignment with evidence as informational findings outside the score; the page shows coverage, term lists and alignment before the JD diff | M |
 | 7 (done) | Format findings | Pure finding model, deterministic order, text and structure detectors (columns, dates, headings, tables, text boxes, headers/footers, contact only there, icon-only contact) with exact evidence and one repair sentence, all generic and outside the score; the page shows them as cards with severity, evidence location and a suggested fix | M |
-| 8 (in progress, parts 1–2 done) | Evidence ledger + suggestions + clipboard | Part 1: deterministic templates turn each finding into one concrete action on its evidence (one per id, cap 5, finding order) and the report carries `suggestions[]`. Part 2: "Show in text" scrolls to the chosen page panel and marks the exact span with a focus move and announcement; the page lists suggested fixes linked to their finding cards and copies the full report JSON. Schema freeze and type generation remain | M |
+| 8 (done) | Evidence ledger + suggestions + clipboard | Deterministic templates turn each finding into one concrete action on its evidence (one per id, cap 5, finding order) and the report carries `suggestions[]`. "Show in text" scrolls to the chosen page panel and marks the exact span with a focus move and announcement; the page lists suggested fixes linked to their finding cards and copies the full report JSON. The report JSON Schema and `web/src/api/types.ts` are generated, committed and drift-checked by `uv run poe check` | M |
 | 9 | Accessibility & polish pass | Keyboard-only, reduced-motion, 320 px + 1440 px, all designed error states — the UI has existed every day; this day is the polish pass, not first build | M |
 | 10 | Proofs & release | Final pass: complete synthetic fixtures (12–15 labeled cases) against the harness, network and no-user-content-file proof tests, determinism hash (byte-identical rerun test plus small footer line, no re-run button), README per SPEC §8, release zip, a friend runs it | M |
 

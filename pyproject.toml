@@ -42,7 +42,11 @@ lint = "ruff check ."
 format = "ruff format ."
 typecheck = "mypy ."
 test = "pytest"
-check = ["lint", "typecheck", "test"]
+schema = "uv run python tests/update_schema.py"
+types = "uv run python tests/update_types.py"
+schema-check = "uv run python tests/update_schema.py --check"
+types-check = "uv run python tests/update_types.py --check"
+check = ["lint", "typecheck", "schema-check", "types-check", "test"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

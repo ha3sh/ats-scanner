@@ -19,9 +19,9 @@ green on ubuntu-latest and windows-latest (Python 3.12). Days 2 and 3 are
 contact). Day 4 is **done** (eval-harness skeleton + golden sample report).
 Days 5 and 6 are **done**. Day 7 is **done**: the backend finding contract,
 text-based and structure-based detectors are in the report, and the page shows
-them as evidence-backed format findings. Day 8 is **in progress (parts 1–2
-done)**: deterministic suggestions, evidence navigation and copy-report are in
-the page; schema freeze and type generation remain.
+them as evidence-backed format findings. Day 8 is **done**: suggestions,
+evidence navigation, copy-report, the frozen schema and generated TypeScript
+types are in place.
 
 ## Ten days
 
@@ -34,7 +34,7 @@ the page; schema freeze and type generation remain.
 | 5 (done) | JD-cleaning diff view (before/after boilerplate strip); term extraction; tech dictionary at `src/ats_scanner/data/dictionary.json` with load-and-validate test. `job_description` is required on POST /api/analyze (≥200 non-space chars, ≤20k), `pipeline.analyze_jd` returns the cleaned blocks and terms, the report carries them, and the page shows the Kept/Removed blocks and term chips | JD validation tests pass, terms sane on fixtures, dictionary test passes; the JD diff renders |
 | 6 (done) | Matching, spans, near-miss (shown, never counted), weighted coverage in `core/score.py`; title/seniority and experience alignment in `core/alignment.py` as informational-only. One matcher for JD and resume, exact spans, conservative near misses, exact numerator/denominator and harness facts, evidence-backed alignment statuses, and the UI: coverage headline/definition/term lists plus the separate alignment rows, shown before the JD diff | Deterministic coverage and alignment tests pass; alignment renders separately and never affects `score` |
 | 7 (done) | Layout heuristics and format findings — all generic, evidence + fix, no vendor names. Text-based detectors (columns from the existing warning, ambiguous dates, heading degeneration) and structure-based detectors (tables, text boxes, headers/footers, contact only there, icon-only contact), with minimal extractor facts and harness fixtures; the page renders them after alignment and before the JD diff | Deterministic findings with exact evidence/location, clean fixtures silent, score unchanged, `uv run poe check` and frontend typecheck pass; the findings section renders all states |
-| 8 (in progress, parts 1–2 done) | Evidence ledger with click-to-highlight spans; deterministic suggestion templates in `core/suggestions.py` (one per finding id, cap 5 in finding order); copy-report action; schema freeze; TypeScript type generation. Parts 1–2: templates and `suggestions[]` in the report, plus "Show in text" navigation, the suggestions list and copy-report in the page | Suggestion tests pass; matched terms, findings and alignment evidence scroll to a marked span with a focus move and announcement; suggestions and copy-report render with their empty/status states; schema freeze and type generation remain |
+| 8 (done) | Evidence ledger with click-to-highlight spans; deterministic suggestion templates in `core/suggestions.py` (one per finding id, cap 5 in finding order); copy-report action; schema freeze; TypeScript type generation | Matched terms, findings and alignment evidence scroll to a marked span with a focus move and announcement; suggestions and copy-report render with their empty/status states; the committed JSON Schema and generated `types.ts` are drift-checked by `uv run poe check` |
 | 9 | Accessibility, responsive, error screens pass: keyboard-only, reduced motion, 320 px and 1440 px, all designed error states | A11y and responsive checks pass; every error code has a designed screen |
 | 10 | Final fixture pass (12–15 labeled synthetic cases through the harness), privacy proofs, determinism test + footer line, README per SPEC §8, release zip, demo | Socket-patch and no-user-content-file proofs pass; byte-identical rerun test passes; README matches SPEC §8; a friend can run it |
 

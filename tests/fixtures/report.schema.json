@@ -1,0 +1,1068 @@
+{
+  "$defs": {
+    "Alignment": {
+      "description": "Title, seniority and experience \u2014 never part of `score` (SPEC \u00a73).",
+      "properties": {
+        "experience": {
+          "$ref": "#/$defs/AlignmentCheck"
+        },
+        "seniority": {
+          "$ref": "#/$defs/AlignmentCheck"
+        },
+        "title": {
+          "$ref": "#/$defs/AlignmentCheck"
+        }
+      },
+      "required": [
+        "title",
+        "seniority",
+        "experience"
+      ],
+      "title": "Alignment",
+      "type": "object"
+    },
+    "AlignmentCheck": {
+      "description": "One informational check: a state plus evidence on both sides.",
+      "properties": {
+        "jd_evidence": {
+          "$ref": "#/$defs/JdEvidence"
+        },
+        "resume_evidence": {
+          "$ref": "#/$defs/ResumeEvidence"
+        },
+        "status": {
+          "$ref": "#/$defs/AlignmentStatus"
+        }
+      },
+      "required": [
+        "status",
+        "jd_evidence",
+        "resume_evidence"
+      ],
+      "title": "AlignmentCheck",
+      "type": "object"
+    },
+    "AlignmentStatus": {
+      "description": "The three honest states of an informational alignment check.",
+      "enum": [
+        "aligned",
+        "differs",
+        "unknown"
+      ],
+      "title": "AlignmentStatus",
+      "type": "string"
+    },
+    "BlockKind": {
+      "description": "Kinds of kept blocks.",
+      "enum": [
+        "requirements",
+        "preferred",
+        "responsibilities",
+        "other"
+      ],
+      "title": "BlockKind",
+      "type": "string"
+    },
+    "CleanedJd": {
+      "description": "The JD split into kept and removed blocks (SPEC \u00a73 step 1).",
+      "properties": {
+        "kept": {
+          "items": {
+            "$ref": "#/$defs/KeptBlock"
+          },
+          "title": "Kept",
+          "type": "array"
+        },
+        "removed": {
+          "items": {
+            "$ref": "#/$defs/RemovedBlock"
+          },
+          "title": "Removed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kept",
+        "removed"
+      ],
+      "title": "CleanedJd",
+      "type": "object"
+    },
+    "ContactInfo": {
+      "description": "Email, phone and LinkedIn, each independent.",
+      "properties": {
+        "email": {
+          "$ref": "#/$defs/ContactItem"
+        },
+        "linkedin": {
+          "$ref": "#/$defs/ContactItem"
+        },
+        "phone": {
+          "$ref": "#/$defs/ContactItem"
+        }
+      },
+      "required": [
+        "email",
+        "phone",
+        "linkedin"
+      ],
+      "title": "ContactInfo",
+      "type": "object"
+    },
+    "ContactItem": {
+      "description": "One contact detail: found or not, with value and location.",
+      "properties": {
+        "found": {
+          "title": "Found",
+          "type": "boolean"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "found"
+      ],
+      "title": "ContactItem",
+      "type": "object"
+    },
+    "CoveragePart": {
+      "description": "One class's exact weight sums: no rounding, no division.",
+      "properties": {
+        "covered": {
+          "minimum": 0,
+          "title": "Covered",
+          "type": "number"
+        },
+        "total": {
+          "minimum": 0,
+          "title": "Total",
+          "type": "number"
+        }
+      },
+      "required": [
+        "covered",
+        "total"
+      ],
+      "title": "CoveragePart",
+      "type": "object"
+    },
+    "CoverageScore": {
+      "description": "Weighted JD term coverage only; alignment is reported separately.",
+      "properties": {
+        "covered_weight": {
+          "minimum": 0,
+          "title": "Covered Weight",
+          "type": "number"
+        },
+        "definition": {
+          "title": "Definition",
+          "type": "string"
+        },
+        "other": {
+          "$ref": "#/$defs/CoveragePart"
+        },
+        "pct": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Pct",
+          "type": "integer"
+        },
+        "required": {
+          "$ref": "#/$defs/CoveragePart"
+        },
+        "state": {
+          "enum": [
+            "terms",
+            "no_terms"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "total_weight": {
+          "minimum": 0,
+          "title": "Total Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "covered_weight",
+        "total_weight",
+        "pct",
+        "required",
+        "other",
+        "definition",
+        "state"
+      ],
+      "title": "CoverageScore",
+      "type": "object"
+    },
+    "ExtractedText": {
+      "description": "Pages plus derived character count (documents.char_count semantics).",
+      "properties": {
+        "char_count": {
+          "minimum": 0,
+          "title": "Char Count",
+          "type": "integer"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "pages": {
+          "items": {
+            "$ref": "#/$defs/ExtractedTextPage"
+          },
+          "title": "Pages",
+          "type": "array"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExtractionWarning"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pages",
+        "char_count",
+        "method"
+      ],
+      "title": "ExtractedText",
+      "type": "object"
+    },
+    "ExtractedTextPage": {
+      "description": "One page as the ATS tab renders it.",
+      "properties": {
+        "column_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column Text"
+        },
+        "page_number": {
+          "minimum": 1,
+          "title": "Page Number",
+          "type": "integer"
+        },
+        "row_text": {
+          "title": "Row Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page_number",
+        "row_text"
+      ],
+      "title": "ExtractedTextPage",
+      "type": "object"
+    },
+    "ExtractionWarning": {
+      "description": "A layout note that is not a hard error.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/WarningCode"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ExtractionWarning",
+      "type": "object"
+    },
+    "Finding": {
+      "description": "One explanatory finding; never a verdict (SPEC \u00a74).",
+      "properties": {
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/FindingEvidence"
+        },
+        "fix": {
+          "minLength": 1,
+          "title": "Fix",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/FindingLocation"
+        },
+        "severity": {
+          "$ref": "#/$defs/FindingSeverity"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "severity",
+        "title",
+        "detail",
+        "evidence",
+        "location",
+        "fix"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "FindingEvidence": {
+      "description": "The exact line a finding came from, with its 1-based location.",
+      "properties": {
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "page",
+        "line"
+      ],
+      "title": "FindingEvidence",
+      "type": "object"
+    },
+    "FindingLocation": {
+      "description": "Where the evidence sits in the chosen reading order.",
+      "properties": {
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page",
+        "line"
+      ],
+      "title": "FindingLocation",
+      "type": "object"
+    },
+    "FindingSeverity": {
+      "description": "v1 text-based findings are warnings; info is reserved for softer notes.",
+      "enum": [
+        "info",
+        "warning"
+      ],
+      "title": "FindingSeverity",
+      "type": "string"
+    },
+    "JdAnalysis": {
+      "description": "The pasted JD split into blocks plus the dictionary terms found.",
+      "properties": {
+        "cleaned": {
+          "$ref": "#/$defs/CleanedJd"
+        },
+        "terms": {
+          "items": {
+            "$ref": "#/$defs/JdTerm"
+          },
+          "title": "Terms",
+          "type": "array"
+        }
+      },
+      "required": [
+        "cleaned",
+        "terms"
+      ],
+      "title": "JdAnalysis",
+      "type": "object"
+    },
+    "JdEvidence": {
+      "description": "The JD line behind an alignment state; absent when there is no signal.",
+      "properties": {
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        }
+      },
+      "title": "JdEvidence",
+      "type": "object"
+    },
+    "JdTerm": {
+      "description": "One dictionary term found in the cleaned JD (SPEC \u00a73 steps 2-5).",
+      "properties": {
+        "canonical": {
+          "minLength": 1,
+          "title": "Canonical",
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/SkillCategory"
+        },
+        "context": {
+          "title": "Context",
+          "type": "string"
+        },
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "occurrences": {
+          "minimum": 1,
+          "title": "Occurrences",
+          "type": "integer"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "surface": {
+          "minLength": 1,
+          "title": "Surface",
+          "type": "string"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "canonical",
+        "category",
+        "weight",
+        "required",
+        "occurrences",
+        "surface",
+        "line",
+        "context"
+      ],
+      "title": "JdTerm",
+      "type": "object"
+    },
+    "KeptBlock": {
+      "description": "A block that stays, with its place in the original text.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/BlockKind"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "start_line",
+        "kind"
+      ],
+      "title": "KeptBlock",
+      "type": "object"
+    },
+    "MatchedTerm": {
+      "description": "A JD term found in the resume, with evidence on both sides (SPEC \u00a75).",
+      "properties": {
+        "canonical": {
+          "minLength": 1,
+          "title": "Canonical",
+          "type": "string"
+        },
+        "jd_context": {
+          "title": "Jd Context",
+          "type": "string"
+        },
+        "resume_context": {
+          "title": "Resume Context",
+          "type": "string"
+        },
+        "resume_span": {
+          "$ref": "#/$defs/ResumeSpan"
+        },
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "term",
+        "canonical",
+        "weight",
+        "jd_context",
+        "resume_context",
+        "resume_span"
+      ],
+      "title": "MatchedTerm",
+      "type": "object"
+    },
+    "MissingTerm": {
+      "description": "A JD term with no resume match: term, weight and JD evidence.",
+      "properties": {
+        "jd_context": {
+          "title": "Jd Context",
+          "type": "string"
+        },
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "term",
+        "weight",
+        "jd_context"
+      ],
+      "title": "MissingTerm",
+      "type": "object"
+    },
+    "NearMiss": {
+      "description": "A close resume variant that is shown but NEVER counted (SPEC \u00a73).",
+      "properties": {
+        "counted": {
+          "const": false,
+          "default": false,
+          "title": "Counted",
+          "type": "boolean"
+        },
+        "distance": {
+          "minimum": 1,
+          "title": "Distance",
+          "type": "integer"
+        },
+        "found_variant": {
+          "minLength": 1,
+          "title": "Found Variant",
+          "type": "string"
+        },
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "found_variant",
+        "distance"
+      ],
+      "title": "NearMiss",
+      "type": "object"
+    },
+    "RemovalReason": {
+      "description": "Why a block was removed.",
+      "enum": [
+        "equal_opportunity",
+        "benefits",
+        "about_company",
+        "how_to_apply"
+      ],
+      "title": "RemovalReason",
+      "type": "string"
+    },
+    "RemovedBlock": {
+      "description": "A block that was removed, with its place in the original text.",
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/RemovalReason"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "start_line",
+        "reason"
+      ],
+      "title": "RemovedBlock",
+      "type": "object"
+    },
+    "ReportMeta": {
+      "description": "One line about what was analyzed (and how long it took).",
+      "properties": {
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "filename": {
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "page_count": {
+          "minimum": 1,
+          "title": "Page Count",
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExtractionWarning"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "filename",
+        "size_bytes",
+        "page_count",
+        "method",
+        "duration_ms"
+      ],
+      "title": "ReportMeta",
+      "type": "object"
+    },
+    "ResumeEvidence": {
+      "description": "The resume line behind an alignment state; absent when there is no signal.",
+      "properties": {
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        }
+      },
+      "title": "ResumeEvidence",
+      "type": "object"
+    },
+    "ResumeSpan": {
+      "description": "Where a matched term sits in the resume's chosen reading order.\n\nChar offsets are code-point offsets in the original page text (the\nsame string the UI renders); the line is 1-based in that page. They\npoint at the original surface, including a hyphenated line wrap.",
+      "properties": {
+        "end_char": {
+          "minimum": 0,
+          "title": "End Char",
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SectionName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "start_char": {
+          "minimum": 0,
+          "title": "Start Char",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page",
+        "line",
+        "start_char",
+        "end_char"
+      ],
+      "title": "ResumeSpan",
+      "type": "object"
+    },
+    "SectionFinding": {
+      "description": "One of the seven sections, found or not (SPEC \u00a74 \"Sections detected\").",
+      "properties": {
+        "found": {
+          "title": "Found",
+          "type": "boolean"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heading"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "name": {
+          "$ref": "#/$defs/SectionName"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        }
+      },
+      "required": [
+        "name",
+        "found"
+      ],
+      "title": "SectionFinding",
+      "type": "object"
+    },
+    "SectionName": {
+      "description": "The seven sections, in the fixed report order (SPEC \u00a74).",
+      "enum": [
+        "contact",
+        "summary",
+        "experience",
+        "education",
+        "skills",
+        "projects",
+        "certifications"
+      ],
+      "title": "SectionName",
+      "type": "string"
+    },
+    "SkillCategory": {
+      "description": "The small closed set of skill categories.",
+      "enum": [
+        "language",
+        "framework",
+        "library",
+        "database",
+        "cloud",
+        "devops",
+        "data",
+        "testing",
+        "practice",
+        "tool"
+      ],
+      "title": "SkillCategory",
+      "type": "string"
+    },
+    "Suggestion": {
+      "description": "One templated action tied to a finding id (SPEC \u00a75).",
+      "properties": {
+        "finding_id": {
+          "minLength": 1,
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "text"
+      ],
+      "title": "Suggestion",
+      "type": "object"
+    },
+    "TermAnalysis": {
+      "description": "The explainable denominator: every JD term plus near misses.",
+      "properties": {
+        "matched": {
+          "items": {
+            "$ref": "#/$defs/MatchedTerm"
+          },
+          "title": "Matched",
+          "type": "array"
+        },
+        "missing": {
+          "items": {
+            "$ref": "#/$defs/MissingTerm"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "near_misses": {
+          "items": {
+            "$ref": "#/$defs/NearMiss"
+          },
+          "title": "Near Misses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "matched",
+        "missing",
+        "near_misses"
+      ],
+      "title": "TermAnalysis",
+      "type": "object"
+    },
+    "WarningCode": {
+      "description": "Stable codes for layout warnings (SPEC \u00a74); StrEnum so the JSON\nreport ships plain strings.",
+      "enum": [
+        "columns_suspected"
+      ],
+      "title": "WarningCode",
+      "type": "string"
+    }
+  },
+  "description": "The response of POST /api/analyze; grows with the pipeline.",
+  "properties": {
+    "alignment": {
+      "$ref": "#/$defs/Alignment"
+    },
+    "contact": {
+      "$ref": "#/$defs/ContactInfo"
+    },
+    "dictionary_version": {
+      "title": "Dictionary Version",
+      "type": "integer"
+    },
+    "engine_version": {
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "extracted_text": {
+      "$ref": "#/$defs/ExtractedText"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "jd": {
+      "$ref": "#/$defs/JdAnalysis"
+    },
+    "meta": {
+      "$ref": "#/$defs/ReportMeta"
+    },
+    "reading_order": {
+      "items": {
+        "enum": [
+          "row",
+          "column"
+        ],
+        "type": "string"
+      },
+      "title": "Reading Order",
+      "type": "array"
+    },
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "score": {
+      "$ref": "#/$defs/CoverageScore"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/SectionFinding"
+      },
+      "title": "Sections",
+      "type": "array"
+    },
+    "suggestions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Suggestion"
+      },
+      "title": "Suggestions",
+      "type": "array"
+    },
+    "terms": {
+      "$ref": "#/$defs/TermAnalysis"
+    }
+  },
+  "required": [
+    "schema_version",
+    "engine_version",
+    "dictionary_version",
+    "meta",
+    "extracted_text",
+    "reading_order",
+    "sections",
+    "contact",
+    "jd",
+    "terms",
+    "score",
+    "alignment",
+    "findings"
+  ],
+  "title": "AnalysisReport",
+  "type": "object"
+}

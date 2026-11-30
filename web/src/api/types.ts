@@ -1,133 +1,41 @@
-// Hand-written API types for the report and error envelope.
-// Replaced by generated types from the OpenAPI document on Day 8.
-
-export type ExtractionWarningCode = "columns_suspected";
-
-export type ExtractionWarning = {
-  code: ExtractionWarningCode;
-  message: string;
-  page: number | null;
-};
+// Generated from tests/fixtures/report.schema.json by `uv run poe types`.
+// Do not edit by hand: change the Pydantic models, regenerate the schema, then
+// regenerate this file. The non-report HTTP shapes at the end are fixed.
 
 export type ReadingOrder = "row" | "column";
 
-export type SectionName =
-  | "contact"
-  | "summary"
-  | "experience"
-  | "education"
-  | "skills"
-  | "projects"
-  | "certifications";
-
-export type SectionFinding = {
-  name: SectionName;
-  found: boolean;
-  heading: string | null;
-  page: number | null;
-  line: number | null;
+export type Alignment = {
+  experience: AlignmentCheck;
+  seniority: AlignmentCheck;
+  title: AlignmentCheck;
 };
 
-export type ContactItem = {
-  found: boolean;
-  value: string | null;
-  page: number | null;
-  line: number | null;
+export type AlignmentCheck = {
+  jd_evidence: JdEvidence;
+  resume_evidence: ResumeEvidence;
+  status: AlignmentStatus;
 };
 
-export type ContactInfo = {
-  email: ContactItem;
-  phone: ContactItem;
-  linkedin: ContactItem;
-};
+export type AlignmentStatus = "aligned" | "differs" | "unknown";
 
 export type BlockKind = "requirements" | "preferred" | "responsibilities" | "other";
-
-export type RemovalReason =
-  | "equal_opportunity"
-  | "benefits"
-  | "about_company"
-  | "how_to_apply";
-
-export type KeptBlock = {
-  text: string;
-  start_line: number;
-  kind: BlockKind;
-};
-
-export type RemovedBlock = {
-  text: string;
-  start_line: number;
-  reason: RemovalReason;
-};
 
 export type CleanedJd = {
   kept: KeptBlock[];
   removed: RemovedBlock[];
 };
 
-export type SkillCategory =
-  | "language"
-  | "framework"
-  | "library"
-  | "database"
-  | "cloud"
-  | "devops"
-  | "data"
-  | "testing"
-  | "practice"
-  | "tool";
-
-export type JdTerm = {
-  canonical: string;
-  category: SkillCategory;
-  weight: number;
-  required: boolean;
-  occurrences: number;
-  surface: string;
-  line: number;
-  context: string;
+export type ContactInfo = {
+  email: ContactItem;
+  linkedin: ContactItem;
+  phone: ContactItem;
 };
 
-export type JdAnalysis = {
-  cleaned: CleanedJd;
-  terms: JdTerm[];
-};
-
-export type ResumeSpan = {
-  page: number;
-  line: number;
-  start_char: number;
-  end_char: number;
-  section: SectionName | null;
-};
-
-export type MatchedTerm = {
-  term: string;
-  canonical: string;
-  weight: number;
-  jd_context: string;
-  resume_context: string;
-  resume_span: ResumeSpan;
-};
-
-export type MissingTerm = {
-  term: string;
-  weight: number;
-  jd_context: string;
-};
-
-export type NearMiss = {
-  term: string;
-  found_variant: string;
-  distance: number;
-  counted: false;
-};
-
-export type TermAnalysis = {
-  matched: MatchedTerm[];
-  missing: MissingTerm[];
-  near_misses: NearMiss[];
+export type ContactItem = {
+  found: boolean;
+  line: number | null;
+  page: number | null;
+  value: string | null;
 };
 
 export type CoveragePart = {
@@ -137,104 +45,176 @@ export type CoveragePart = {
 
 export type CoverageScore = {
   covered_weight: number;
-  total_weight: number;
+  definition: string;
+  other: CoveragePart;
   pct: number;
   required: CoveragePart;
-  other: CoveragePart;
-  definition: string;
   state: "terms" | "no_terms";
+  total_weight: number;
 };
 
-export type AlignmentStatus = "aligned" | "differs" | "unknown";
-
-export type JdEvidence = {
-  text: string | null;
-  line: number | null;
+export type ExtractedText = {
+  char_count: number;
+  method: string;
+  pages: ExtractedTextPage[];
+  warnings: ExtractionWarning[];
 };
 
-export type ResumeEvidence = {
-  text: string | null;
+export type ExtractedTextPage = {
+  column_text: string | null;
+  page_number: number;
+  row_text: string;
+};
+
+export type ExtractionWarning = {
+  code: ExtractionWarningCode;
+  message: string;
   page: number | null;
-  line: number | null;
 };
 
-export type AlignmentCheck = {
-  status: AlignmentStatus;
-  jd_evidence: JdEvidence;
-  resume_evidence: ResumeEvidence;
-};
+export type ExtractionWarningCode = "columns_suspected";
 
-export type Alignment = {
-  title: AlignmentCheck;
-  seniority: AlignmentCheck;
-  experience: AlignmentCheck;
+export type Finding = {
+  detail: string;
+  evidence: FindingEvidence;
+  fix: string;
+  id: string;
+  location: FindingLocation;
+  severity: FindingSeverity;
+  title: string;
 };
 
 export type FindingEvidence = {
-  text: string;
-  page: number;
   line: number;
+  page: number;
+  text: string;
 };
 
 export type FindingLocation = {
-  page: number;
   line: number;
+  page: number;
 };
 
 export type FindingSeverity = "info" | "warning";
 
-export type Finding = {
-  id: string;
-  severity: FindingSeverity;
-  title: string;
-  detail: string;
-  evidence: FindingEvidence;
-  location: FindingLocation;
-  fix: string;
+export type JdAnalysis = {
+  cleaned: CleanedJd;
+  terms: JdTerm[];
 };
+
+export type JdEvidence = {
+  line: number | null;
+  text: string | null;
+};
+
+export type JdTerm = {
+  canonical: string;
+  category: SkillCategory;
+  context: string;
+  line: number;
+  occurrences: number;
+  required: boolean;
+  surface: string;
+  weight: number;
+};
+
+export type KeptBlock = {
+  kind: BlockKind;
+  start_line: number;
+  text: string;
+};
+
+export type MatchedTerm = {
+  canonical: string;
+  jd_context: string;
+  resume_context: string;
+  resume_span: ResumeSpan;
+  term: string;
+  weight: number;
+};
+
+export type MissingTerm = {
+  jd_context: string;
+  term: string;
+  weight: number;
+};
+
+export type NearMiss = {
+  counted: false;
+  distance: number;
+  found_variant: string;
+  term: string;
+};
+
+export type RemovalReason = "equal_opportunity" | "benefits" | "about_company" | "how_to_apply";
+
+export type RemovedBlock = {
+  reason: RemovalReason;
+  start_line: number;
+  text: string;
+};
+
+export type ReportMeta = {
+  duration_ms: number;
+  filename: string;
+  method: string;
+  page_count: number;
+  size_bytes: number;
+  warnings: ExtractionWarning[];
+};
+
+export type ResumeEvidence = {
+  line: number | null;
+  page: number | null;
+  text: string | null;
+};
+
+export type ResumeSpan = {
+  end_char: number;
+  line: number;
+  page: number;
+  section: SectionName | null;
+  start_char: number;
+};
+
+export type SectionFinding = {
+  found: boolean;
+  heading: string | null;
+  line: number | null;
+  name: SectionName;
+  page: number | null;
+};
+
+export type SectionName = "contact" | "summary" | "experience" | "education" | "skills" | "projects" | "certifications";
+
+export type SkillCategory = "language" | "framework" | "library" | "database" | "cloud" | "devops" | "data" | "testing" | "practice" | "tool";
 
 export type Suggestion = {
   finding_id: string;
   text: string;
 };
 
-export type ReportMeta = {
-  filename: string;
-  size_bytes: number;
-  page_count: number;
-  method: string;
-  duration_ms: number;
-  warnings: ExtractionWarning[];
-};
-
-export type ExtractedTextPage = {
-  page_number: number;
-  row_text: string;
-  column_text: string | null;
-};
-
-export type ExtractedText = {
-  pages: ExtractedTextPage[];
-  char_count: number;
-  method: string;
-  warnings: ExtractionWarning[];
+export type TermAnalysis = {
+  matched: MatchedTerm[];
+  missing: MissingTerm[];
+  near_misses: NearMiss[];
 };
 
 export type AnalysisReport = {
-  schema_version: number;
-  engine_version: string;
-  dictionary_version: number;
-  meta: ReportMeta;
-  extracted_text: ExtractedText;
-  reading_order: ReadingOrder[];
-  sections: SectionFinding[];
-  contact: ContactInfo;
-  jd: JdAnalysis;
-  terms: TermAnalysis;
-  score: CoverageScore;
   alignment: Alignment;
+  contact: ContactInfo;
+  dictionary_version: number;
+  engine_version: string;
+  extracted_text: ExtractedText;
   findings: Finding[];
+  jd: JdAnalysis;
+  meta: ReportMeta;
+  reading_order: ReadingOrder[];
+  schema_version: number;
+  score: CoverageScore;
+  sections: SectionFinding[];
   suggestions: Suggestion[];
+  terms: TermAnalysis;
 };
 
 export type ErrorEnvelope = {
