@@ -43,7 +43,9 @@ structure-based detectors, and their rendering in the page. Day 8 is done:
 deterministic suggestions, evidence navigation, copy-report, the frozen JSON
 Schema and generated TypeScript types. Day 9 is done: designed screens for
 every error code, plus the keyboard, reduced-motion, responsive and contrast
-pass.
+pass. Day 10 is in progress (part 1 done): 15 labeled synthetic fixtures have
+expected subsets and documented coverage, and the socket, no-user-content-file
+and log-hygiene proofs pass. Determinism, README, release zip and demo remain.
 
 | Day | Feature | One line | Effort |
 | --- | --- | --- | --- |
@@ -56,7 +58,7 @@ pass.
 | 7 (done) | Format findings | Pure finding model, deterministic order, text and structure detectors (columns, dates, headings, tables, text boxes, headers/footers, contact only there, icon-only contact) with exact evidence and one repair sentence, all generic and outside the score; the page shows them as cards with severity, evidence location and a suggested fix | M |
 | 8 (done) | Evidence ledger + suggestions + clipboard | Deterministic templates turn each finding into one concrete action on its evidence (one per id, cap 5, finding order) and the report carries `suggestions[]`. "Show in text" scrolls to the chosen page panel and marks the exact span with a focus move and announcement; the page lists suggested fixes linked to their finding cards and copies the full report JSON. The report JSON Schema and `web/src/api/types.ts` are generated, committed and drift-checked by `uv run poe check` | M |
 | 9 (done) | Accessibility & polish pass | Designed error screens for every code, skip links, labelled landmarks/sections, visible focus rings, a keyboard-operable file drop zone, 44 px touch targets, reduced-motion-aware scrolling, grids that collapse at 320 px and a wider measure at 1440 px; design tokens are contrast-tested for WCAG AA — the UI has existed every day; this day was the polish pass, not first build | M |
-| 10 | Proofs & release | Final pass: complete synthetic fixtures (12–15 labeled cases) against the harness, network and no-user-content-file proof tests, determinism hash (byte-identical rerun test plus small footer line, no re-run button), README per SPEC §8, release zip, a friend runs it | M |
+| 10 (in progress, part 1 done) | Proofs & release | Part 1: 15 labeled synthetic fixtures with expected subsets, network, no-user-content-file and log-hygiene proof tests. Remaining: determinism hash (byte-identical rerun test plus small footer line, no re-run button), README per SPEC §8, release zip, a friend runs it | M |
 
 ## Tier 2 and Tier 3
 

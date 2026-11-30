@@ -1,0 +1,19 @@
+{
+  "reading_order": ["row", "row", "row"],
+  "sections_found": ["contact"],
+  "sections_missing": ["summary", "experience", "education", "skills", "projects", "certifications"],
+  "contact": {"email": true, "phone": true, "linkedin": false},
+  "warning_codes": [],
+  "covered_weight": 4.0,
+  "total_weight": 5.0,
+  "alignment": {"title": "differs", "seniority": "unknown", "experience": "aligned"},
+  "finding_ids": [
+    "ambiguous_date_format_numeric",
+    "ambiguous_date_format_mixed",
+    "ambiguous_date_format_two_digit",
+    "heading_degeneration_spaced",
+    "heading_degeneration_missing_skills",
+    "heading_degeneration_missing_education",
+    "heading_degeneration_missing_experience"
+  ]
+}

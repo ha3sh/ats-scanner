@@ -7,15 +7,21 @@ MAX_FILE_BYTES or a 100 KB JD), oversize rejection, and log hygiene.
 """
 
 import builtins
+import importlib
 import io
 import json
 import logging
 import random
+import re
+import shutil
+import socket
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
@@ -36,7 +42,9 @@ from ats_scanner.core.errors import AppError
 from ats_scanner.core.ports import Extractor
 from ats_scanner.core.report import SCHEMA_VERSION
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "resumes"
+ALL_FIXTURES = sorted(path for path in FIXTURE_DIR.iterdir() if path.suffix in {".pdf", ".docx"})
 PDF_FIXTURE = FIXTURE_DIR / "resume_simple.pdf"
 DOCX_FIXTURE = FIXTURE_DIR / "resume_simple.docx"
 JD_DIR = Path(__file__).resolve().parent / "fixtures" / "jds"
@@ -432,3 +440,164 @@ def test_log_error_lines_carry_the_code_not_the_text(
     joined = "\n".join(r.getMessage() for r in caplog.records)
     assert "PADDED PAYLOAD TEXT" not in joined
     assert "result=no_extractable_text" in joined
+
+
+def test_no_network_during_import_startup_or_full_analyze(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A fresh import, app build, lifespan and request may not open a socket."""
+
+    def refuse(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the app must never open a network connection")
+
+    pdf_bytes = PDF_FIXTURE.read_bytes()
+    # The portal is test-harness plumbing; start it before patching so its
+    # loopback socketpair is not mistaken for an app network call.
+    with anyio.from_thread.start_blocking_portal() as portal:
+        monkeypatch.setattr(socket.socket, "connect", refuse)
+        monkeypatch.setattr(socket, "create_connection", refuse)
+        for module_name in ("ats_scanner.main", "ats_scanner.__main__"):
+            sys.modules.pop(module_name, None)
+
+        main = importlib.import_module("ats_scanner.main")
+        importlib.import_module("ats_scanner.__main__")
+        app = main.build_app()
+
+        async def run_startup() -> None:
+            async with app.router.lifespan_context(app):
+                pass
+
+        portal.call(run_startup)
+        client = TestClient(app)
+        client.portal = portal
+        response = post_resume(client, pdf_bytes, "resume_simple.pdf", "application/pdf")
+    assert response.status_code == 200
+
+
+_VOLATILE_DIRS = frozenset({".git", ".venv", "node_modules", ".pytest_cache", "__pycache__"})
+
+
+def _snapshot(base: Path) -> dict[str, tuple[int, int]]:
+    """Path -> (size, mtime) for source-tree files; caches are not user content."""
+    if not base.exists():
+        return {}
+    return {
+        str(path.relative_to(base)): (path.stat().st_size, path.stat().st_mtime_ns)
+        for path in base.rglob("*")
+        if path.is_file()
+        and not any(part in _VOLATILE_DIRS for part in path.relative_to(base).parts)
+    }
+
+
+def test_analyze_never_writes_user_content_files_for_any_fixture(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every fixture request leaves the project, cwd and temp tree untouched."""
+    payloads = {path.name: path.read_bytes() for path in ALL_FIXTURES}
+    client = TestClient(create_app(SignatureRoutedExtractor(), real_index()))
+    scratch = Path(tempfile.mkdtemp(prefix="ats-privacy-"))
+    try:
+        roots = {
+            "project": PROJECT_ROOT,
+            "cwd": Path.cwd(),
+            "temp": scratch,
+        }
+        before = {label: _snapshot(base) for label, base in roots.items()}
+
+        def refuse_writes(file: Any, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+            if any(flag in mode for flag in "wax+"):
+                raise AssertionError(f"write-mode open forbidden: {mode}")
+            return builtins.open(file, mode, *args, **kwargs)
+
+        def refuse_temp(*args: Any, **kwargs: Any) -> Any:
+            raise AssertionError("uploads must never create a temp file or directory")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(builtins, "open", refuse_writes)
+            patch.setattr(io, "open", refuse_writes)
+            for name in (
+                "TemporaryFile",
+                "NamedTemporaryFile",
+                "mkstemp",
+                "mkdtemp",
+                "TemporaryDirectory",
+            ):
+                patch.setattr(tempfile, name, refuse_temp, raising=False)
+            for name, data in payloads.items():
+                response = post_resume(client, data, name, "application/octet-stream")
+                assert response.status_code in {200, 415, 422}
+            after = {label: _snapshot(base) for label, base in roots.items()}
+
+        changed = {
+            label: sorted(
+                key
+                for key in set(before[label]) | set(after[label])
+                if before[label].get(key) != after[label].get(key)
+            )
+            for label in roots
+        }
+        assert not any(changed.values()), f"unexpected file changes: {changed}"
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def test_logs_stay_metadata_only_for_every_fixture(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One metadata line per request; no document, JD or contact text leaks."""
+    jd_sentinel = "PRIVACYJD" * 30
+    assert len(jd_sentinel) >= MIN_JD_CHARS
+    caplog.set_level(logging.INFO, logger="ats_scanner.api")
+    client = TestClient(create_app(SignatureRoutedExtractor(), real_index()))
+    forbidden: set[str] = set()
+
+    for path in ALL_FIXTURES:
+        response = post_resume(
+            client, path.read_bytes(), path.name, "application/octet-stream", jd=jd_sentinel
+        )
+        assert response.status_code in {200, 415, 422}
+        if response.status_code != 200:
+            continue
+        body: dict[str, Any] = response.json()
+        for kind in ("email", "phone", "linkedin"):
+            value = body["contact"][kind].get("value")
+            if isinstance(value, str) and value:
+                forbidden.add(value)
+        extracted = body.get("extracted_text") or {}
+        for page in extracted.get("pages", []):
+            for key in ("row_text", "column_text"):
+                text = page.get(key)
+                if not isinstance(text, str):
+                    continue
+                forbidden.update(
+                    line.strip() for line in text.splitlines() if len(line.strip()) >= 8
+                )
+
+    messages = [
+        record.getMessage() for record in caplog.records if record.name == "ats_scanner.api"
+    ]
+    assert len(messages) == len(ALL_FIXTURES)
+    joined = "\n".join(messages)
+    assert jd_sentinel not in joined
+    assert str(PROJECT_ROOT) not in joined
+    assert not forbidden & {message for message in messages}
+    for value in forbidden:
+        assert value not in joined
+
+    fixture_names = {path.name for path in ALL_FIXTURES}
+    allowed_results = {
+        "ok",
+        "unsupported_type",
+        "bad_pdf",
+        "bad_docx",
+        "encrypted_pdf",
+        "no_extractable_text",
+        "too_many_pages",
+    }
+    line = re.compile(r"result=(\S+) filename=(\S+) size_bytes=(\d+) duration_ms=(\d+)")
+    for message in messages:
+        match = line.fullmatch(message)
+        assert match is not None, message
+        assert match.group(1) in allowed_results
+        assert match.group(2) in fixture_names
+        assert "/" not in match.group(2) and "\\" not in match.group(2)
