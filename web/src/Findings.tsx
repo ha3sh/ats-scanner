@@ -84,7 +84,7 @@ export default function Findings({
                         label: finding.title,
                       })
                     }
-                    className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    className="min-h-11 rounded-sm border border-ink px-3 py-2 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                   >
                     Show in text
                   </button>

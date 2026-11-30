@@ -20,12 +20,12 @@
 @import "tailwindcss";
 
 @theme {
-  /* Ink on paper. Every text pair below is >= 4.5:1 on paper (reported). */
+  /* Ink on paper. Text pairs >= 4.5:1; rule/focus borders >= 3:1 (tested). */
   --color-paper: #f7f5f0;
   --color-paper-dim: #efe9dd;
   --color-ink: #14130f;
   --color-muted: #55503f;
-  --color-rule: #dcd6c8;
+  --color-rule: #8b8474;
   --color-vermilion: #a93b26;
   --color-teal: #1f6e5f;
 

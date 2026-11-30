@@ -36,8 +36,8 @@ export default function Coverage({
         Job description coverage
       </h2>
 
-      <div className="mt-6 grid gap-6 min-[700px]:grid-cols-2">
-        <div>
+      <div className="mt-6 grid min-w-0 gap-6 min-[700px]:grid-cols-2">
+        <div className="min-w-0">
           {score.state === "no_terms" ? (
             <p className="text-sm text-ink [overflow-wrap:anywhere]">
               No dictionary terms were found in the job description
@@ -57,7 +57,7 @@ export default function Coverage({
             </>
           )}
         </div>
-        <div className="rounded-sm border border-rule bg-paper-dim p-3 text-sm text-ink [overflow-wrap:anywhere]">
+        <div className="min-w-0 rounded-sm border border-rule bg-paper-dim p-3 text-sm text-ink [overflow-wrap:anywhere]">
           <p className="font-medium">How the figure is calculated</p>
           <p className="mt-1">{score.definition}</p>
         </div>
@@ -65,8 +65,8 @@ export default function Coverage({
 
       <p className="mt-3 text-sm text-muted [overflow-wrap:anywhere]">{caption}</p>
 
-      <div className="mt-8 grid gap-8 min-[900px]:grid-cols-2">
-        <div>
+      <div className="mt-8 grid min-w-0 gap-8 min-[900px]:grid-cols-2">
+        <div className="min-w-0">
           <h3 className="font-semibold text-ink">Matched</h3>
           {terms.matched.length === 0 ? (
             <p className="mt-2 text-sm text-muted">No matched terms.</p>
@@ -114,7 +114,7 @@ export default function Coverage({
                             label: item.term,
                           })
                         }
-                        className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="min-h-11 rounded-sm border border-ink px-3 py-2 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       >
                         Show in text
                       </button>
@@ -126,7 +126,7 @@ export default function Coverage({
           )}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h3 className="font-semibold text-ink">Missing</h3>
           {terms.missing.length === 0 ? (
             <p className="mt-2 text-sm text-muted">No missing terms.</p>
@@ -163,7 +163,7 @@ export default function Coverage({
         {terms.near_misses.length === 0 ? (
           <p className="mt-2 text-sm text-muted">No near matches.</p>
         ) : (
-          <ul className="mt-2 grid list-none gap-3 min-[900px]:grid-cols-2">
+          <ul className="mt-2 grid min-w-0 list-none gap-3 min-[900px]:grid-cols-2">
             {terms.near_misses.map((item) => (
               <li
                 key={item.term}

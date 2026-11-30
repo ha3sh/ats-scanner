@@ -22,6 +22,10 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024; // convenience mirror of the server limi
 const ACCEPT =
   ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+// First two tab stops. Off-screen until focused, then pinned to the top left.
+const SKIP_LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-sm bg-ink px-4 py-3 text-sm font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
 type BackendStatus =
   | { state: "checking" }
   | { state: "ready"; version: string; limits: Health["limits"] }
@@ -83,6 +87,7 @@ export default function App() {
 
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // /api/health on load: the status line stays from the Day 1 shell.
   useEffect(() => {
@@ -162,7 +167,11 @@ export default function App() {
     const panel = document.getElementById(`page-${highlight.page}-${order}`);
     if (panel !== null) {
       panel.focus({ preventScroll: true });
-      panel.scrollIntoView({ block: "center" });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panel.scrollIntoView({
+        block: "center",
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
     }
   }, [highlight, phase]);
 
@@ -173,7 +182,7 @@ export default function App() {
     }
   }
 
-  function onDrop(event: DragEvent<HTMLDivElement>): void {
+  function onDrop(event: DragEvent<HTMLButtonElement>): void {
     event.preventDefault();
     setDragOver(false);
     const dropped = event.dataTransfer.files[0];
@@ -182,7 +191,7 @@ export default function App() {
     }
   }
 
-  function onDragLeaveZone(event: DragEvent<HTMLDivElement>): void {
+  function onDragLeaveZone(event: DragEvent<HTMLButtonElement>): void {
     // Fires again for every child the pointer crosses; only leave zones count.
     const leaving = event.relatedTarget as Node | null;
     if (!event.currentTarget.contains(leaving)) {
@@ -288,7 +297,18 @@ export default function App() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+    <>
+      <nav aria-label="Skip links" className="absolute -top-24 left-4 z-10 flex flex-wrap gap-2 focus-within:top-4">
+        <a href="#main-content" className={SKIP_LINK_CLASS}>
+          Skip to main
+        </a>
+        {phase.state === "report" && (
+          <a href="#results" className={SKIP_LINK_CLASS}>
+            Skip to results
+          </a>
+        )}
+      </nav>
+      <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
       {/* Title block */}
       <header>
         <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
@@ -306,14 +326,33 @@ export default function App() {
         </p>
       </header>
 
+      <main id="main-content">
       <form
         onSubmit={(event) => void submit(event)}
+        aria-labelledby="upload-heading"
         className="mt-10 border-t border-rule pt-10"
       >
-        {/* Drop zone: solid-border drag-over state plus the "Drop to select"
-            text, so the state is never colour alone. The keyboard focus ring
-            is 2 px and offset, distinguishable by shape and size. */}
-        <div
+        <h2 id="upload-heading" className="sr-only">
+          Upload a resume and job description
+        </h2>
+        {/* The drop zone is a real button: Enter/Space and drag/drop both open
+            or set the same file input. The input stays out of the tab order. */}
+        <label htmlFor="resume-file" className="block font-medium text-ink">
+          Resume: one PDF or DOCX file
+        </label>
+        <input
+          ref={fileInputRef}
+          id="resume-file"
+          name="resume"
+          type="file"
+          accept={ACCEPT}
+          tabIndex={-1}
+          className="sr-only"
+          onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
           onDragOver={(event) => {
             event.preventDefault();
             setDragOver(true);
@@ -322,32 +361,16 @@ export default function App() {
           onDrop={onDrop}
           className={
             dragOver
-              ? "rounded-sm border-2 border-solid border-ink bg-paper p-6 transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink"
-              : "rounded-sm border border-dashed border-muted bg-paper p-6 transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink"
+              ? "mt-3 flex min-h-44 w-full flex-col items-start gap-3 rounded-sm border-2 border-solid border-ink bg-paper p-4 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              : "mt-3 flex min-h-44 w-full flex-col items-start gap-3 rounded-sm border border-dashed border-muted bg-paper p-4 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           }
         >
-          <label htmlFor="resume-file" className="block font-medium text-ink">
-            Resume: one PDF or DOCX file
-          </label>
-          <input
-            id="resume-file"
-            name="resume"
-            type="file"
-            accept={ACCEPT}
-            className="sr-only peer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
-          />
-          <label
-            htmlFor="resume-file"
-            className="mt-3 inline-flex cursor-pointer items-center rounded-sm border border-ink px-4 py-2 font-medium text-ink transition-colors duration-150 hover:bg-paper-dim peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
-          >
+          <span className="inline-flex min-h-11 items-center rounded-sm border border-ink px-4 py-3 font-medium text-ink transition-colors duration-150 hover:bg-paper-dim">
             Choose a PDF or DOCX file
-          </label>
-          {dragOver && <p className="mt-3 font-medium text-ink">Drop to select</p>}
-          <p className={dragOver ? "mt-1 text-sm text-muted" : "mt-3 text-sm text-muted"}>
-            You can also drop the file here.
-          </p>
-        </div>
+          </span>
+          {dragOver && <span className="font-medium text-ink">Drop to select</span>}
+          <span className="text-sm text-muted">You can also drop the file here.</span>
+        </button>
 
         <p className="mt-4 text-sm text-muted">Maximum size: 5 MB.</p>
         {file !== null && (
@@ -389,7 +412,7 @@ export default function App() {
         <button
           type="submit"
           disabled={analyzing || jdTooShort}
-          className="mt-8 rounded-sm bg-ink px-5 py-2.5 font-medium text-paper transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-8 min-h-11 rounded-sm bg-ink px-5 py-3 font-medium text-paper transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50"
         >
           Analyze locally
         </button>
@@ -403,15 +426,21 @@ export default function App() {
         />
       )}
       {analyzing && (
-        <p className="mt-10 text-sm text-muted" aria-live="polite">
+        <p className="mt-10 text-sm text-muted" role="status">
           Analyzing locally… {Math.floor(elapsedMs / 1000)} s
         </p>
       )}
 
       {phase.state === "report" && (
         <>
-          <section className="mt-10 border-t border-rule pt-10">
+          <section
+            id="results"
+            aria-labelledby="results-heading"
+            tabIndex={-1}
+            className="mt-10 border-t border-rule pt-10 focus:outline-none"
+          >
             <h2
+              id="results-heading"
               ref={resultHeadingRef}
               tabIndex={-1}
               className="font-serif text-2xl font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
@@ -425,7 +454,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void copyReport()}
-                className="rounded-sm border border-ink px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="min-h-11 rounded-sm border border-ink px-4 py-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 Copy report
               </button>
@@ -439,7 +468,7 @@ export default function App() {
                 </p>
               )}
             </div>
-            <p role="status" aria-live="polite" className="mt-2 text-sm text-muted">
+            <p role="status" className="mt-2 text-sm text-muted [overflow-wrap:anywhere]">
               {announcement}
             </p>
             {highlight !== null && (
@@ -447,17 +476,17 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setHighlight(null)}
-                  className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="min-h-11 rounded-sm border border-ink px-3 py-2 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   Clear highlight
                 </button>
               </p>
             )}
-            <p className="mt-4 text-sm text-muted">
+            <p className="mt-4 text-sm text-muted [overflow-wrap:anywhere]">
               {readingOrderSentence(phase.report.reading_order)}
             </p>
-            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-2">
-              <div>
+            <div className="mt-6 grid min-w-0 gap-6 min-[900px]:grid-cols-2">
+              <div className="min-w-0">
                 <h3 className="font-semibold text-ink">Sections</h3>
                 <ul className="mt-2 list-none space-y-1 text-sm">
                   {phase.report.sections.map((finding) => (
@@ -469,7 +498,7 @@ export default function App() {
                   ))}
                 </ul>
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="font-semibold text-ink">Contact</h3>
                 <ul className="mt-2 list-none space-y-1 text-sm">
                   <FindingRow
@@ -517,15 +546,15 @@ export default function App() {
 
           <JdDiff jd={phase.report.jd} />
 
-          <section className="mt-10 border-t border-rule pt-10">
-          <h2 className="font-serif text-2xl font-semibold text-ink">
+          <section aria-labelledby="ats-view-heading" className="mt-10 border-t border-rule pt-10">
+          <h2 id="ats-view-heading" className="font-serif text-2xl font-semibold text-ink">
             What the ATS sees
           </h2>
           <p className="mt-1 text-sm italic text-muted">
             Plain-text extraction, the way many parsers read a file. Real systems
             differ.
           </p>
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-4 text-sm text-muted [overflow-wrap:anywhere]">
             {phase.report.meta.filename} · {phase.report.meta.page_count}{" "}
             {phase.report.meta.page_count === 1 ? "page" : "pages"} ·{" "}
             {phase.report.meta.method} ·{" "}
@@ -536,7 +565,10 @@ export default function App() {
           {phase.report.meta.warnings.length > 0 && (
             <ul className="mt-4 list-none space-y-1 text-sm text-ink">
               {phase.report.meta.warnings.map((warning, index) => (
-                <li key={`${warning.code}-${warning.page ?? "file"}-${index}`}>
+                <li
+                  key={`${warning.code}-${warning.page ?? "file"}-${index}`}
+                  className="[overflow-wrap:anywhere]"
+                >
                   <span aria-hidden="true" className="text-vermilion">
                     ⚠
                   </span>{" "}
@@ -564,10 +596,12 @@ export default function App() {
                   {/* Two labelled blocks side by side from 900 px up, stacked
                       below that. column_text is read one column at a time; the
                       row text is read straight across the page. */}
-                  <div className="mt-3 grid gap-6 min-[900px]:grid-cols-2">
+                  <div className="mt-3 grid min-w-0 gap-6 min-[900px]:grid-cols-2">
                     <div
                       className={
-                        page.column_text === null ? "min-[900px]:col-span-2" : undefined
+                        page.column_text === null
+                          ? "min-w-0 min-[900px]:col-span-2"
+                          : "min-w-0"
                       }
                     >
                       <ExtractBlock
@@ -605,7 +639,9 @@ export default function App() {
           </section>
         </>
       )}
-    </main>
+      </main>
+      </div>
+    </>
   );
 }
 
@@ -635,7 +671,7 @@ function ExtractBlock({
       <pre
         id={panelId}
         tabIndex={-1}
-        className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-sm border border-rule bg-paper-dim p-4 font-mono text-sm leading-relaxed text-ink [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="mt-2 max-h-96 min-w-0 max-w-full overflow-auto whitespace-pre-wrap rounded-sm border border-rule bg-paper-dim p-4 font-mono text-sm leading-relaxed text-ink [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         {marked ? (
           <>
@@ -677,7 +713,7 @@ function readingOrderSentence(order: ReadingOrder[]): string {
 // aria-hidden symbol only repeats it, so colour is never the sole signal.
 function FindingRow({ found, label }: { found: boolean; label: string }) {
   return (
-    <li className="flex gap-2">
+    <li className="flex gap-2 [overflow-wrap:anywhere]">
       <span
         aria-hidden="true"
         className={found ? "text-teal" : "text-muted"}

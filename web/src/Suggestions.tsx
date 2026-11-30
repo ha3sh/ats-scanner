@@ -33,7 +33,7 @@ export default function Suggestions({
               <p className="text-sm font-semibold text-ink">
                 <a
                   href={`#finding-${suggestion.finding_id}`}
-                  className="underline decoration-rule underline-offset-2 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="inline-flex min-h-11 items-center py-2 underline decoration-rule underline-offset-2 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   {titles.get(suggestion.finding_id) ?? "Related finding"}
                 </a>

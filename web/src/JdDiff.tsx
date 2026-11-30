@@ -19,8 +19,8 @@ const REASON_LABELS: Record<RemovalReason, string> = {
 // state, so colour is never the only signal.
 export default function JdDiff({ jd }: { jd: JdAnalysis }) {
   return (
-    <section className="mt-10 border-t border-rule pt-10">
-      <h2 className="font-serif text-2xl font-semibold text-ink">
+    <section aria-labelledby="jd-heading" className="mt-10 border-t border-rule pt-10">
+      <h2 id="jd-heading" className="font-serif text-2xl font-semibold text-ink">
         What was kept and removed from the job description
       </h2>
       <p className="mt-1 text-sm italic text-muted">
@@ -28,8 +28,8 @@ export default function JdDiff({ jd }: { jd: JdAnalysis }) {
         auditable.
       </p>
 
-      <div className="mt-6 grid gap-6 min-[900px]:grid-cols-2">
-        <div>
+      <div className="mt-6 grid min-w-0 gap-6 min-[900px]:grid-cols-2">
+        <div className="min-w-0">
           <h3 className="font-semibold text-ink">Kept</h3>
           {jd.cleaned.kept.length === 0 ? (
             <p className="mt-2 text-sm text-muted">No blocks were kept.</p>
@@ -58,7 +58,7 @@ export default function JdDiff({ jd }: { jd: JdAnalysis }) {
           )}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h3 className="font-semibold text-ink">Removed</h3>
           {jd.cleaned.removed.length === 0 ? (
             <p className="mt-2 text-sm text-muted">No boilerplate was removed.</p>

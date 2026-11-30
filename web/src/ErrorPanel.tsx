@@ -39,7 +39,7 @@ export default function ErrorPanel({
       <button
         type="button"
         onClick={onRetry}
-        className="mt-3 rounded-sm border border-ink px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="mt-3 min-h-11 rounded-sm border border-ink px-4 py-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         Try again
       </button>

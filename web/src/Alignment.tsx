@@ -68,7 +68,7 @@ export default function Alignment({
                   {STATUS_TEXT[check.status]}
                 </span>
               </p>
-              <div className="mt-2 grid gap-2 min-[700px]:grid-cols-2">
+              <div className="mt-2 grid min-w-0 gap-2 min-[700px]:grid-cols-2">
                 <Evidence
                   label="JD evidence"
                   text={check.jd_evidence.text}
@@ -101,7 +101,7 @@ export default function Alignment({
                         label,
                       })
                     }
-                    className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    className="min-h-11 rounded-sm border border-ink px-3 py-2 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                   >
                     Show in text
                   </button>
@@ -126,7 +126,7 @@ function Evidence({
 }) {
   const location = where === null ? "no clear location" : where;
   return (
-    <p className="text-sm text-muted [overflow-wrap:anywhere]">
+    <p className="min-w-0 text-sm text-muted [overflow-wrap:anywhere]">
       <span className="font-medium text-ink">{label}</span>
       {` — ${location}`}
       {text === null ? "." : `: ${text}`}
