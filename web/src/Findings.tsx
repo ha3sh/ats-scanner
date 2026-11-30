@@ -23,9 +23,11 @@ const SEVERITY_CLASS: Record<FindingSeverity, string> = {
 export default function Findings({
   findings,
   onShow,
+  canShow,
 }: {
   findings: Finding[];
   onShow: (target: HighlightTarget) => void;
+  canShow: (finding: Finding) => boolean;
 }) {
   return (
     <section className="mt-10 border-t border-rule pt-10" aria-labelledby="findings-heading">
@@ -69,23 +71,25 @@ export default function Findings({
                 <span className="font-medium text-ink">Suggested fix</span>
                 {`: ${finding.fix}`}
               </p>
-              <p className="mt-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onShow({
-                      page: finding.location.page,
-                      line: finding.location.line,
-                      startChar: null,
-                      endChar: null,
-                      label: finding.title,
-                    })
-                  }
-                  className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  Show in text
-                </button>
-              </p>
+              {canShow(finding) && (
+                <p className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onShow({
+                        page: finding.location.page,
+                        line: finding.location.line,
+                        startChar: null,
+                        endChar: null,
+                        label: finding.title,
+                      })
+                    }
+                    className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    Show in text
+                  </button>
+                </p>
+              )}
             </li>
           ))}
         </ul>

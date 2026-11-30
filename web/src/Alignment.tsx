@@ -28,9 +28,11 @@ const STATUS_CLASS: Record<AlignmentStatus, string> = {
 export default function Alignment({
   alignment,
   onShow,
+  canShow,
 }: {
   alignment: AlignmentReport;
   onShow: (target: HighlightTarget) => void;
+  canShow: (page: number, line: number, text: string) => boolean;
 }) {
   const rows: { label: string; check: AlignmentCheck }[] = [
     { label: "Title", check: alignment.title },
@@ -54,6 +56,7 @@ export default function Alignment({
         {rows.map(({ label, check }) => {
           const resumePage = check.resume_evidence.page;
           const resumeLine = check.resume_evidence.line;
+          const resumeText = check.resume_evidence.text;
           return (
             <li key={label} className="rounded-sm border border-rule bg-paper p-3">
               <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
@@ -85,7 +88,7 @@ export default function Alignment({
                   }
                 />
               </div>
-              {resumePage !== null && resumeLine !== null && (
+              {resumePage !== null && resumeLine !== null && resumeText !== null && canShow(resumePage, resumeLine, resumeText) && (
                 <p className="mt-2">
                   <button
                     type="button"

@@ -14,7 +14,7 @@ import type {
   SectionFinding,
   SectionName,
 } from "./api/types";
-import { lineRange, type HighlightSpan, type HighlightTarget } from "./highlight";
+import { lineContains, lineRange, type HighlightSpan, type HighlightTarget } from "./highlight";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // convenience mirror of the server limit
 
@@ -255,6 +255,19 @@ export default function App() {
           "Backend not reachable. Start it with `uv run ats` and try again. Nothing was sent anywhere.",
       });
     }
+  }
+
+  function canShowOnLine(pageNumber: number, line: number, needle: string): boolean {
+    if (phase.state !== "report") {
+      return false;
+    }
+    const page = phase.report.extracted_text.pages[pageNumber - 1];
+    if (page === undefined) {
+      return false;
+    }
+    const order = phase.report.reading_order[pageNumber - 1];
+    const text = order === "column" ? page.column_text : page.row_text;
+    return text !== null && lineContains(text, line, needle);
   }
 
   async function copyReport(): Promise<void> {
@@ -514,10 +527,18 @@ export default function App() {
           <Alignment
             alignment={phase.report.alignment}
             onShow={(target) => setHighlight(target)}
+            canShow={canShowOnLine}
           />
           <Findings
             findings={phase.report.findings}
             onShow={(target) => setHighlight(target)}
+            canShow={(finding) =>
+              canShowOnLine(
+                finding.location.page,
+                finding.location.line,
+                finding.evidence.text,
+              )
+            }
           />
           <Suggestions
             suggestions={phase.report.suggestions}

@@ -34,3 +34,20 @@ export function lineRange(text: string, line: number): [number, number] | null {
   const end = text.indexOf("\n", start);
   return [start, end === -1 ? text.length : end];
 }
+
+function collapseWhitespace(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+/** True when the 1-based line holds `needle`, ignoring whitespace runs. */
+export function lineContains(text: string, line: number, needle: string): boolean {
+  const range = lineRange(text, line);
+  if (range === null) {
+    return false;
+  }
+  const collapsedNeedle = collapseWhitespace(needle);
+  if (collapsedNeedle.length === 0) {
+    return false;
+  }
+  return collapseWhitespace(text.slice(range[0], range[1])).includes(collapsedNeedle);
+}
