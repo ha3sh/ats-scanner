@@ -393,11 +393,15 @@ Implemented today (later pipeline days extend it):
   `contact_only_in_header_footer`, `icon_only_contact`. Titles, details and
   fixes use generic wording: no vendor names, no verdict or pass/fail language,
   and never "ATS score".
+- `suggestions[]`: `finding_id` plus one short `text` sentence; at most five,
+  one per finding id, in the same order as `findings`. Each is a fixed template
+  that names the finding's exact evidence and adds a concrete action beyond
+  `fix`. Deterministic (no model, no randomness); informational, never a
+  `score`, `alignment` or `findings` input.
 
 Remaining for later days:
 
 - `verdict`: one-line sentence
-- `suggestions[]`: finding id, text
 - `disclaimers`
 
 ### Error codes

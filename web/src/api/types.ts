@@ -193,6 +193,11 @@ export type Finding = {
   fix: string;
 };
 
+export type Suggestion = {
+  finding_id: string;
+  text: string;
+};
+
 export type ReportMeta = {
   filename: string;
   size_bytes: number;
@@ -229,6 +234,7 @@ export type AnalysisReport = {
   score: CoverageScore;
   alignment: Alignment;
   findings: Finding[];
+  suggestions: Suggestion[];
 };
 
 export type ErrorEnvelope = {

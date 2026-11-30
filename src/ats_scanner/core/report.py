@@ -2,8 +2,8 @@
 
 Grows with the pipeline: schema/versions, meta, extracted text, reading
 order, sections, contact, the JD view (cleaned blocks and terms), matched
-terms and weighted coverage. Later days add verdict, findings, alignment,
-suggestions, disclaimers.
+terms, weighted coverage, findings and suggestions. Later days add verdict,
+disclaimers.
 """
 
 from enum import StrEnum
@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ats_scanner.core.documents import ExtractionWarning
 from ats_scanner.core.findings import Finding
 from ats_scanner.core.jd import CleanedJd
+from ats_scanner.core.suggestions import Suggestion
 from ats_scanner.core.terms import JdTerm
 
 SCHEMA_VERSION: int = 1
@@ -268,3 +269,5 @@ class AnalysisReport(BaseModel):
     """Informational title/seniority/experience comparison, separate from score."""
     findings: tuple[Finding, ...]
     """Evidence-backed format notes; informational, never a score input."""
+    suggestions: tuple[Suggestion, ...] = ()
+    """At most five templated actions tied to finding ids; never a score input."""

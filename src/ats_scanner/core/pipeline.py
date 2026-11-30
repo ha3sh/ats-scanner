@@ -31,6 +31,7 @@ from ats_scanner.core.report import (
 from ats_scanner.core.score import score_coverage
 from ats_scanner.core.sections import find_sections
 from ats_scanner.core.structure import find_structure_findings
+from ats_scanner.core.suggestions import Suggestion, build_suggestions
 from ats_scanner.core.terms import JdTerm, extract_terms
 
 
@@ -93,6 +94,11 @@ def analyze_findings(document: ExtractedDocument, pipeline: PipelineResult) -> t
     )
     structure = find_structure_findings(document.structure, pipeline.chosen, pipeline.contact)
     return sort_findings((*text, *structure))
+
+
+def analyze_suggestions(findings: Sequence[Finding]) -> tuple[Suggestion, ...]:
+    """Templated actions for the findings; never a score or alignment input."""
+    return build_suggestions(findings)
 
 
 def analyze_jd(jd_text: str, index: dict[str, SkillEntry]) -> JdAnalysis:

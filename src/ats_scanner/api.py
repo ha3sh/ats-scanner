@@ -39,6 +39,7 @@ from ats_scanner.core.pipeline import (
     analyze_alignment,
     analyze_findings,
     analyze_jd,
+    analyze_suggestions,
     analyze_terms,
 )
 from ats_scanner.core.ports import Extractor
@@ -312,6 +313,7 @@ def create_app(
             terms, score = analyze_terms(jd.terms, pipeline, resolved_index)
             alignment = analyze_alignment(jd, pipeline)
             findings = analyze_findings(document, pipeline)
+            suggestions = analyze_suggestions(findings)
             duration_ms = int((time.perf_counter() - started) * 1000)
             report = AnalysisReport(
                 schema_version=SCHEMA_VERSION,
@@ -346,6 +348,7 @@ def create_app(
                 score=score,
                 alignment=alignment,
                 findings=findings,
+                suggestions=suggestions,
             )
             _log_result("ok", filename, size_bytes, duration_ms)
             return report

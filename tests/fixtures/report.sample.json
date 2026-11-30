@@ -274,5 +274,11 @@
       },
       "fix": "Use one clear reading order and keep sidebars visually separate from the main text."
     }
+  ],
+  "suggestions": [
+    {
+      "finding_id": "columns_suspected",
+      "text": "Rewrite 'Sam Sample' as a single-column line so the extracted row order matches the visual order."
+    }
   ]
 }
