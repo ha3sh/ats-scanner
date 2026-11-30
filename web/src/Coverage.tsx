@@ -1,4 +1,5 @@
 import type { CoverageScore, SectionName, TermAnalysis } from "./api/types";
+import type { HighlightTarget } from "./highlight";
 
 const SECTION_LABELS: Record<SectionName, string> = {
   contact: "Contact",
@@ -15,9 +16,11 @@ const SECTION_LABELS: Record<SectionName, string> = {
 export default function Coverage({
   score,
   terms,
+  onShow,
 }: {
   score: CoverageScore;
   terms: TermAnalysis;
+  onShow: (target: HighlightTarget) => void;
 }) {
   const caption =
     `Required terms: ${score.required.covered} of ${score.required.total} · ` +
@@ -98,6 +101,23 @@ export default function Coverage({
                     </p>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">
                       {item.resume_context}
+                    </p>
+                    <p className="mt-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onShow({
+                            page: item.resume_span.page,
+                            line: item.resume_span.line,
+                            startChar: item.resume_span.start_char,
+                            endChar: item.resume_span.end_char,
+                            label: item.term,
+                          })
+                        }
+                        className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      >
+                        Show in text
+                      </button>
                     </p>
                   </li>
                 );

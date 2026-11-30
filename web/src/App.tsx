@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
 
 import Alignment from "./Alignment";
 import Coverage from "./Coverage";
 import Findings from "./Findings";
 import JdDiff from "./JdDiff";
+import Suggestions from "./Suggestions";
 import type {
   AnalysisReport,
   ContactItem,
@@ -13,6 +14,7 @@ import type {
   SectionFinding,
   SectionName,
 } from "./api/types";
+import { lineRange, type HighlightSpan, type HighlightTarget } from "./highlight";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // convenience mirror of the server limit
 
@@ -37,6 +39,41 @@ export default function App() {
   const [jobDescription, setJobDescription] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [highlight, setHighlight] = useState<HighlightTarget | null>(null);
+  const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
+
+  // The exact span to mark in the chosen page text: character offsets for a
+  // matched term, the whole line for findings and alignment evidence.
+  const activeSpan = useMemo<HighlightSpan | null>(() => {
+    if (highlight === null || phase.state !== "report") {
+      return null;
+    }
+    const page = phase.report.extracted_text.pages[highlight.page - 1];
+    if (page === undefined) {
+      return null;
+    }
+    const order = phase.report.reading_order[highlight.page - 1];
+    const text = order === "column" ? page.column_text : page.row_text;
+    if (text === null) {
+      return null;
+    }
+    if (highlight.startChar !== null && highlight.endChar !== null) {
+      return {
+        page: highlight.page,
+        start: highlight.startChar,
+        end: highlight.endChar,
+      };
+    }
+    const range = lineRange(text, highlight.line);
+    return range === null
+      ? null
+      : { page: highlight.page, start: range[0], end: range[1] };
+  }, [highlight, phase]);
+
+  const announcement =
+    highlight === null
+      ? ""
+      : `Showing ${highlight.label} on page ${highlight.page}, line ${highlight.line}`;
 
   const limits = backend.state === "ready" ? backend.limits : null;
   const jdNonSpaceCount = jobDescription.replace(/\s/g, "").length;
@@ -98,6 +135,36 @@ export default function App() {
     }
   }, [phase]);
 
+  // Escape removes the highlight wherever focus sits.
+  useEffect(() => {
+    if (highlight === null) {
+      return;
+    }
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === "Escape") {
+        setHighlight(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [highlight]);
+
+  // Move focus to the chosen page panel and bring the mark into view after
+  // the highlight renders.
+  useEffect(() => {
+    if (highlight === null || phase.state !== "report") {
+      return;
+    }
+    const order = phase.report.reading_order[highlight.page - 1] ?? "row";
+    const panel = document.getElementById(`page-${highlight.page}-${order}`);
+    if (panel !== null) {
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "center" });
+    }
+  }, [highlight, phase]);
+
   function pickFile(next: File | null): void {
     setFile(next);
     if (phase.state !== "idle") {
@@ -149,6 +216,8 @@ export default function App() {
     }
 
     setElapsedMs(0);
+    setHighlight(null);
+    setCopyStatus(null);
     setPhase({ state: "analyzing" });
     const controller = new AbortController();
     try {
@@ -186,6 +255,39 @@ export default function App() {
           "Backend not reachable. Start it with `uv run ats` and try again. Nothing was sent anywhere.",
       });
     }
+  }
+
+  async function copyReport(): Promise<void> {
+    if (phase.state !== "report") {
+      return;
+    }
+    const text = JSON.stringify(phase.report, null, 2);
+    try {
+      if (typeof navigator.clipboard?.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        setCopyStatus("copied");
+        return;
+      }
+    } catch {
+      // Fall through to the selection-based copy below.
+    }
+    let copied = false;
+    let area: HTMLTextAreaElement | null = null;
+    try {
+      area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    } finally {
+      area?.remove();
+    }
+    setCopyStatus(copied ? "copied" : "failed");
   }
 
   return (
@@ -336,6 +438,38 @@ export default function App() {
             <p className="mt-1 text-sm italic text-muted">
               Sections and contact details detected in the extracted text.
             </p>
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => void copyReport()}
+                className="rounded-sm border border-ink px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                Copy report
+              </button>
+              <p className="mt-1 text-sm text-muted">
+                Copies the full report, including text from your resume and the job
+                description, to your clipboard.
+              </p>
+              {copyStatus !== null && (
+                <p role="status" className="mt-1 text-sm text-ink">
+                  {copyStatus === "copied" ? "Copied" : "Could not copy"}
+                </p>
+              )}
+            </div>
+            <p role="status" aria-live="polite" className="mt-2 text-sm text-muted">
+              {announcement}
+            </p>
+            {highlight !== null && (
+              <p className="mt-1">
+                <button
+                  type="button"
+                  onClick={() => setHighlight(null)}
+                  className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  Clear highlight
+                </button>
+              </p>
+            )}
             <p className="mt-4 text-sm text-muted">
               {readingOrderSentence(phase.report.reading_order)}
             </p>
@@ -375,9 +509,20 @@ export default function App() {
           <Coverage
             score={phase.report.score}
             terms={phase.report.terms}
+            onShow={(target) => setHighlight(target)}
           />
-          <Alignment alignment={phase.report.alignment} />
-          <Findings findings={phase.report.findings} />
+          <Alignment
+            alignment={phase.report.alignment}
+            onShow={(target) => setHighlight(target)}
+          />
+          <Findings
+            findings={phase.report.findings}
+            onShow={(target) => setHighlight(target)}
+          />
+          <Suggestions
+            suggestions={phase.report.suggestions}
+            findings={phase.report.findings}
+          />
 
           <JdDiff jd={phase.report.jd} />
 
@@ -413,37 +558,52 @@ export default function App() {
           )}
 
           <div className="mt-6 space-y-10">
-            {phase.report.extracted_text.pages.map((page) => (
-              <article key={page.page_number}>
-                <h3 className="font-serif text-lg font-semibold text-ink">
-                  Page {page.page_number}
-                </h3>
-                {/* Two labelled blocks side by side from 900 px up, stacked
-                    below that. column_text is read one column at a time; the
-                    row text is read straight across the page. */}
-                <div className="mt-3 grid gap-6 min-[900px]:grid-cols-2">
-                  <div
-                    className={
-                      page.column_text === null ? "min-[900px]:col-span-2" : undefined
-                    }
-                  >
-                    <ExtractBlock
-                      heading="Row order"
-                      text={page.row_text}
-                    />
+            {phase.report.extracted_text.pages.map((page) => {
+              const order =
+                phase.report.reading_order[page.page_number - 1] ?? "row";
+              const pageHighlight =
+                activeSpan !== null && activeSpan.page === page.page_number
+                  ? activeSpan
+                  : null;
+              return (
+                <article key={page.page_number}>
+                  <h3 className="font-serif text-lg font-semibold text-ink">
+                    Page {page.page_number}
+                  </h3>
+                  {/* Two labelled blocks side by side from 900 px up, stacked
+                      below that. column_text is read one column at a time; the
+                      row text is read straight across the page. */}
+                  <div className="mt-3 grid gap-6 min-[900px]:grid-cols-2">
+                    <div
+                      className={
+                        page.column_text === null ? "min-[900px]:col-span-2" : undefined
+                      }
+                    >
+                      <ExtractBlock
+                        heading="Row order"
+                        text={page.row_text}
+                        panelId={`page-${page.page_number}-row`}
+                        highlight={order === "row" ? pageHighlight : null}
+                      />
+                    </div>
+                    {page.column_text !== null && (
+                      <ExtractBlock
+                        heading="Column order"
+                        text={page.column_text}
+                        panelId={`page-${page.page_number}-column`}
+                        highlight={order === "column" ? pageHighlight : null}
+                      />
+                    )}
                   </div>
-                  {page.column_text !== null && (
-                    <ExtractBlock heading="Column order" text={page.column_text} />
+                  {!everyPageSameOrder && page.column_text === null && (
+                    <p className="mt-2 text-sm text-muted">
+                      No column order produced for this page: no clear two-column
+                      layout was detected.
+                    </p>
                   )}
-                </div>
-                {!everyPageSameOrder && page.column_text === null && (
-                  <p className="mt-2 text-sm text-muted">
-                    No column order produced for this page: no clear two-column
-                    layout was detected.
-                  </p>
-                )}
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
           {everyPageSameOrder && (
             <p className="mt-4 text-sm text-muted">
@@ -458,15 +618,45 @@ export default function App() {
   );
 }
 
-function ExtractBlock({ heading, text }: { heading: string; text: string }) {
+function ExtractBlock({
+  heading,
+  text,
+  panelId,
+  highlight,
+}: {
+  heading: string;
+  text: string;
+  panelId: string;
+  highlight: { start: number; end: number } | null;
+}) {
+  const start =
+    highlight === null ? 0 : Math.max(0, Math.min(highlight.start, text.length));
+  const end =
+    highlight === null ? 0 : Math.max(start, Math.min(highlight.end, text.length));
+  const marked = highlight !== null && end > start;
+
   return (
     <div>
       <h4 className="font-semibold text-ink">{heading}</h4>
       <p className="mt-0.5 text-xs italic text-muted">
         possible extractor outputs
       </p>
-      <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-sm border border-rule bg-paper-dim p-4 font-mono text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">
-        {text}
+      <pre
+        id={panelId}
+        tabIndex={-1}
+        className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-sm border border-rule bg-paper-dim p-4 font-mono text-sm leading-relaxed text-ink [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        {marked ? (
+          <>
+            {text.slice(0, start)}
+            <mark className="bg-paper text-ink underline decoration-vermilion decoration-2">
+              {text.slice(start, end)}
+            </mark>
+            {text.slice(end)}
+          </>
+        ) : (
+          text
+        )}
       </pre>
     </div>
   );

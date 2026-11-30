@@ -1,4 +1,5 @@
 import type { Finding, FindingSeverity } from "./api/types";
+import type { HighlightTarget } from "./highlight";
 
 const SEVERITY_TEXT: Record<FindingSeverity, string> = {
   warning: "Warning",
@@ -19,7 +20,13 @@ const SEVERITY_CLASS: Record<FindingSeverity, string> = {
 // Severity is written out next to an aria-hidden symbol, so it is never
 // colour alone; the notes are informational and never touch the coverage
 // figure.
-export default function Findings({ findings }: { findings: Finding[] }) {
+export default function Findings({
+  findings,
+  onShow,
+}: {
+  findings: Finding[];
+  onShow: (target: HighlightTarget) => void;
+}) {
   return (
     <section className="mt-10 border-t border-rule pt-10" aria-labelledby="findings-heading">
       <h2 id="findings-heading" className="font-serif text-2xl font-semibold text-ink">
@@ -37,6 +44,7 @@ export default function Findings({ findings }: { findings: Finding[] }) {
           {findings.map((finding) => (
             <li
               key={finding.id}
+              id={`finding-${finding.id}`}
               className="rounded-sm border border-rule bg-paper p-3 [overflow-wrap:anywhere]"
             >
               <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -60,6 +68,23 @@ export default function Findings({ findings }: { findings: Finding[] }) {
               <p className="mt-1 text-sm text-muted">
                 <span className="font-medium text-ink">Suggested fix</span>
                 {`: ${finding.fix}`}
+              </p>
+              <p className="mt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onShow({
+                      page: finding.location.page,
+                      line: finding.location.line,
+                      startChar: null,
+                      endChar: null,
+                      label: finding.title,
+                    })
+                  }
+                  className="rounded-sm border border-ink px-2 py-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-paper-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  Show in text
+                </button>
               </p>
             </li>
           ))}
