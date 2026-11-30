@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } 
 
 import Alignment from "./Alignment";
 import Coverage from "./Coverage";
+import ErrorPanel from "./ErrorPanel";
 import Findings from "./Findings";
 import JdDiff from "./JdDiff";
 import Suggestions from "./Suggestions";
@@ -30,7 +31,7 @@ type Phase =
   | { state: "idle" }
   | { state: "analyzing" }
   | { state: "report"; report: AnalysisReport }
-  | { state: "error"; message: string };
+  | { state: "error"; code: string | null };
 
 export default function App() {
   const [backend, setBackend] = useState<BackendStatus>({ state: "checking" });
@@ -81,7 +82,7 @@ export default function App() {
     limits !== null && jdNonSpaceCount < limits.min_jd_chars;
 
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
-  const alertRef = useRef<HTMLParagraphElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
   // /api/health on load: the status line stays from the Day 1 shell.
   useEffect(() => {
@@ -192,26 +193,17 @@ export default function App() {
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (file === null) {
-      setPhase({
-        state: "error",
-        message: "Choose a PDF or DOCX file first.",
-      });
+      setPhase({ state: "error", code: "invalid_request" });
       return;
     }
     // Convenience checks only: the server decides, and the same problems are
     // handled there too when the client check cannot hoodwink-proof the file.
     if (file.size > MAX_FILE_BYTES) {
-      setPhase({
-        state: "error",
-        message: "That file is larger than the 5 MB limit. Try a smaller file.",
-      });
+      setPhase({ state: "error", code: "too_large" });
       return;
     }
     if (!/\.(pdf|docx)$/i.test(file.name)) {
-      setPhase({
-        state: "error",
-        message: "That does not look like a PDF or DOCX file.",
-      });
+      setPhase({ state: "error", code: "unsupported_type" });
       return;
     }
 
@@ -230,30 +222,22 @@ export default function App() {
         signal: controller.signal,
       });
       if (!response.ok) {
-        const fallback = `The server could not process the file (status ${response.status}). Try again.`;
+        let code: string | null = null;
         try {
           const body = (await response.json()) as Partial<ErrorEnvelope>;
-          const serverMessage = body.message;
-          setPhase({
-            state: "error",
-            message:
-              typeof serverMessage === "string" && serverMessage
-                ? serverMessage
-                : fallback,
-          });
+          if (typeof body.code === "string" && body.code) {
+            code = body.code;
+          }
         } catch {
-          setPhase({ state: "error", message: fallback });
+          // A malformed envelope gets the generic fallback screen.
         }
+        setPhase({ state: "error", code });
         return;
       }
       const report = (await response.json()) as AnalysisReport;
       setPhase({ state: "report", report });
     } catch {
-      setPhase({
-        state: "error",
-        message:
-          "Backend not reachable. Start it with `uv run ats` and try again. Nothing was sent anywhere.",
-      });
+      setPhase({ state: "error", code: "network" });
     }
   }
 
@@ -411,27 +395,13 @@ export default function App() {
         </button>
       </form>
 
-      {/* Error alert: vermilion marker + icon + "Error" label, never colour alone. */}
-      <p
-        ref={alertRef}
-        role="alert"
-        tabIndex={-1}
-        className={
-          phase.state === "error"
-            ? "mt-10 border-l-2 border-vermilion py-1 pl-4 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            : "hidden"
-        }
-      >
-        {phase.state === "error" && (
-          <>
-            <span aria-hidden="true" className="text-vermilion">
-              ⚠
-            </span>{" "}
-            <strong className="font-semibold text-vermilion">Error:</strong>{" "}
-            {phase.message}
-          </>
-        )}
-      </p>
+      {phase.state === "error" && (
+        <ErrorPanel
+          code={phase.code}
+          alertRef={alertRef}
+          onRetry={() => setPhase({ state: "idle" })}
+        />
+      )}
       {analyzing && (
         <p className="mt-10 text-sm text-muted" aria-live="polite">
           Analyzing locally… {Math.floor(elapsedMs / 1000)} s
