@@ -87,11 +87,35 @@ def test_each_finding_id_produces_one_suggestion(finding_id: str) -> None:
     assert suggestions[0].text.strip()
 
 
-@pytest.mark.parametrize("finding_id", FINDING_IDS)
+@pytest.mark.parametrize(
+    "finding_id", [finding_id for finding_id in FINDING_IDS if finding_id != "columns_suspected"]
+)
 def test_each_template_interpolates_the_evidence(finding_id: str) -> None:
     evidence = "03/04/2021"
     suggestions = build_suggestions((_finding(finding_id, evidence=evidence),))
     assert evidence in suggestions[0].text
+
+
+def test_columns_suggestion_does_not_quote_the_first_line() -> None:
+    finding = _finding("columns_suspected", evidence="Sam Sample")
+    suggestion = build_suggestions((finding,))[0]
+    assert "Sam Sample" not in suggestion.text
+    assert suggestion.text == (
+        "Rebuild the layout as a single column, or move the sidebar text below "
+        "the main text, so the extracted order matches the visual order."
+    )
+
+
+def test_table_suggestion_quotes_real_cell_text() -> None:
+    suggestion = build_suggestions((_finding("tables_detected", evidence="Python"),))[0]
+    assert "'Python'" in suggestion.text
+
+
+def test_table_suggestion_does_not_quote_a_ruled_grid_description() -> None:
+    description = "A ruled grid of table lines is visible on this page."
+    suggestion = build_suggestions((_finding("tables_detected", evidence=description),))[0]
+    assert description not in suggestion.text
+    assert suggestion.text == "Replace the table lines with plain paragraphs and labeled lines."
 
 
 @pytest.mark.parametrize("finding_id", FINDING_IDS)

@@ -36,10 +36,20 @@ def _spaced_heading_name(finding: Finding) -> str:
     return collapsed.title()
 
 
+def _table_suggestion(finding: Finding) -> str:
+    """Quote real cell text; a ruled-grid description gets the fixed action."""
+    if finding.evidence.text.startswith("A ruled grid"):
+        return "Replace the table lines with plain paragraphs and labeled lines."
+    return (
+        f"Move {_quote(finding)} out of the table cell and place it on its own "
+        "labeled line in the body."
+    )
+
+
 _TEMPLATES: dict[str, Callable[[Finding], str]] = {
     "columns_suspected": lambda finding: (
-        f"Rewrite {_quote(finding)} as a single-column line so the extracted "
-        "row order matches the visual order."
+        "Rebuild the layout as a single column, or move the sidebar text below "
+        "the main text, so the extracted order matches the visual order."
     ),
     "ambiguous_date_format_numeric": lambda finding: (
         f"Pick the intended day and month for {_quote(finding)}, then write the "
@@ -73,10 +83,7 @@ _TEMPLATES: dict[str, Callable[[Finding], str]] = {
         f"Insert a plain 'Skills' heading immediately above {_quote(finding)} "
         "and leave the skill line unchanged."
     ),
-    "tables_detected": lambda finding: (
-        f"Move {_quote(finding)} out of the table cell and place it on its own "
-        "labeled line in the body."
-    ),
+    "tables_detected": _table_suggestion,
     "text_boxes_detected": lambda finding: (
         f"Copy {_quote(finding)} into a body paragraph and remove the text box from the layout."
     ),

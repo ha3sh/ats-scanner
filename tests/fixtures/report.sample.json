@@ -278,7 +278,7 @@
   "suggestions": [
     {
       "finding_id": "columns_suspected",
-      "text": "Rewrite 'Sam Sample' as a single-column line so the extracted row order matches the visual order."
+      "text": "Rebuild the layout as a single column, or move the sidebar text below the main text, so the extracted order matches the visual order."
     }
   ]
 }
