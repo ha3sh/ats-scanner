@@ -46,6 +46,7 @@ schema = "uv run python tests/update_schema.py"
 types = "uv run python tests/update_types.py"
 schema-check = "uv run python tests/update_schema.py --check"
 types-check = "uv run python tests/update_types.py --check"
+release = "uv run python scripts/make_release.py"
 check = ["lint", "typecheck", "schema-check", "types-check", "test"]
 
 [tool.pytest.ini_options]

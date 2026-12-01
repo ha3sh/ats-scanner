@@ -43,11 +43,11 @@ structure-based detectors, and their rendering in the page. Day 8 is done:
 deterministic suggestions, evidence navigation, copy-report, the frozen JSON
 Schema and generated TypeScript types. Day 9 is done: designed screens for
 every error code, plus the keyboard, reduced-motion, responsive and contrast
-pass. Day 10 is in progress (parts 1–2 done): 15 labeled synthetic fixtures have
-expected subsets and documented coverage, the socket, no-user-content-file and
-log-hygiene proofs pass, and the deterministic report hash, golden pin,
-generated types and results footer are in place. README, release zip and demo
-remain.
+pass. Day 10 is done: 15 labeled synthetic fixtures have expected subsets and
+documented coverage, the socket, no-user-content-file and log-hygiene proofs
+pass, the deterministic report hash, golden pin, generated types and results
+footer are in place, and the README, release zip script/test, demo notes and
+fresh-clone check are complete. All ten days are done.
 
 | Day | Feature | One line | Effort |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ remain.
 | 7 (done) | Format findings | Pure finding model, deterministic order, text and structure detectors (columns, dates, headings, tables, text boxes, headers/footers, contact only there, icon-only contact) with exact evidence and one repair sentence, all generic and outside the score; the page shows them as cards with severity, evidence location and a suggested fix | M |
 | 8 (done) | Evidence ledger + suggestions + clipboard | Deterministic templates turn each finding into one concrete action on its evidence (one per id, cap 5, finding order) and the report carries `suggestions[]`. "Show in text" scrolls to the chosen page panel and marks the exact span with a focus move and announcement; the page lists suggested fixes linked to their finding cards and copies the full report JSON. The report JSON Schema and `web/src/api/types.ts` are generated, committed and drift-checked by `uv run poe check` | M |
 | 9 (done) | Accessibility & polish pass | Designed error screens for every code, skip links, labelled landmarks/sections, visible focus rings, a keyboard-operable file drop zone, 44 px touch targets, reduced-motion-aware scrolling, grids that collapse at 320 px and a wider measure at 1440 px; design tokens are contrast-tested for WCAG AA — the UI has existed every day; this day was the polish pass, not first build | M |
-| 10 (in progress, parts 1–2 done) | Proofs & release | Parts 1–2: 15 labeled synthetic fixtures with expected subsets; network, no-user-content-file and log-hygiene proofs; deterministic hash with byte-identical rerun test, golden pin, generated types and small footer line (no re-run button). Remaining: README per SPEC §8, release zip, a friend runs it | M |
+| 10 (done) | Proofs & release | 15 labeled synthetic fixtures with expected subsets; network, no-user-content-file and log-hygiene proofs; deterministic hash with byte-identical rerun test, golden pin, generated types and small footer line (no re-run button); README per SPEC §8, release zip script/test, demo notes, fresh-clone check | M |
 
 ## Tier 2 and Tier 3
 
