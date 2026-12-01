@@ -252,6 +252,8 @@ class AnalysisReport(BaseModel):
     schema_version: int
     engine_version: str
     dictionary_version: int
+    content_hash: str
+    """SHA-256 of the deterministic report content; volatile fields excluded."""
     meta: ReportMeta
     extracted_text: ExtractedText
     reading_order: tuple[ReadingOrder, ...]

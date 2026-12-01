@@ -23,10 +23,11 @@ them as evidence-backed format findings. Day 8 is **done**: suggestions,
 evidence navigation, copy-report, the frozen schema and generated TypeScript
 types are in place. Day 9 is **done**: every error code has a designed screen,
 and the keyboard, reduced-motion, responsive and contrast pass is complete.
-Day 10 is **in progress (part 1 done)**: 15 labeled synthetic fixtures have
-expected subsets and documented coverage, and the socket, no-user-content-file
-and log-hygiene proofs pass. The determinism test, README, release zip and demo
-remain.
+Day 10 is **in progress (parts 1–2 done)**: 15 labeled synthetic fixtures have
+expected subsets and documented coverage, the socket, no-user-content-file and
+log-hygiene proofs pass, and the deterministic report hash, golden pin,
+generated types and results footer are in place. The README, release zip and
+demo remain.
 
 ## Ten days
 
@@ -41,7 +42,7 @@ remain.
 | 7 (done) | Layout heuristics and format findings — all generic, evidence + fix, no vendor names. Text-based detectors (columns from the existing warning, ambiguous dates, heading degeneration) and structure-based detectors (tables, text boxes, headers/footers, contact only there, icon-only contact), with minimal extractor facts and harness fixtures; the page renders them after alignment and before the JD diff | Deterministic findings with exact evidence/location, clean fixtures silent, score unchanged, `uv run poe check` and frontend typecheck pass; the findings section renders all states |
 | 8 (done) | Evidence ledger with click-to-highlight spans; deterministic suggestion templates in `core/suggestions.py` (one per finding id, cap 5 in finding order); copy-report action; schema freeze; TypeScript type generation | Matched terms, findings and alignment evidence scroll to a marked span with a focus move and announcement; suggestions and copy-report render with their empty/status states; the committed JSON Schema and generated `types.ts` are drift-checked by `uv run poe check` |
 | 9 (done) | Accessibility, responsive, error screens pass: keyboard-only, reduced motion, 320 px and 1440 px, all designed error states | Skip links, labelled landmarks and sections, visible focus, a keyboard-operable file drop zone and 44 px touch targets; reduced-motion scrolls use `behavior: "auto"`; tokens pass a WCAG AA contrast test; every error code has a designed screen guarded by Python tests |
-| 10 (in progress, part 1 done) | Final fixture pass (12–15 labeled synthetic cases through the harness), privacy proofs, determinism test + footer line, README per SPEC §8, release zip, demo | Part 1 done: 15 documented synthetic fixtures with expected subsets; socket-patch, no-user-content-file and log-hygiene proofs pass. Byte-identical rerun test, README, release zip and demo remain |
+| 10 (in progress, parts 1–2 done) | Final fixture pass (12–15 labeled synthetic cases through the harness), privacy proofs, determinism test + footer line, README per SPEC §8, release zip, demo | Parts 1–2 done: 15 documented synthetic fixtures with expected subsets, privacy proofs, and the deterministic hash plus pinned golden sample and footer. Byte-identical rerun test passes; README, release zip and demo remain |
 
 ## Cut if behind
 

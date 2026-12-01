@@ -3,9 +3,9 @@
 The sample is the full /api/analyze JSON for resume_sidebar.pdf,
 generated through the real endpoint with TestClient (synthetic data
 only). The only non-deterministic field is meta.duration_ms: it is
-stored as 0 and normalised before comparing. If a deliberate report
-change breaks these tests, regenerate the sample with
-`uv run python tests/update_sample.py` and review the diff.
+stored as 0 and normalised before comparing. The content hash is pinned
+below. If a deliberate report change breaks these tests, regenerate the
+sample with `uv run python tests/update_sample.py` and review the diff.
 """
 
 import copy
@@ -26,6 +26,7 @@ from ats_scanner.core.report import AnalysisReport
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "resumes" / "resume_sidebar.pdf"
 JD_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "jds" / "jd_structured.txt"
 SAMPLE = Path(__file__).resolve().parent / "fixtures" / "report.sample.json"
+GOLDEN_HASH = "4776e5fb6d3c1a469d21d7ed87fa88a9f413e0074c425b467cff37b216c17f5b"
 
 _REGENERATE = (
     "The golden sample is out of date. If the report change is deliberate, "
@@ -87,3 +88,7 @@ def test_two_runs_are_identical_after_normalising_duration() -> None:
     first = normalised(analyzed_json())
     second = normalised(analyzed_json())
     assert first == second, "the report is not deterministic between two identical requests"
+
+
+def test_golden_content_hash_is_pinned() -> None:
+    assert sample_json()["content_hash"] == GOLDEN_HASH

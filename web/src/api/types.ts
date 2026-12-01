@@ -203,6 +203,7 @@ export type TermAnalysis = {
 export type AnalysisReport = {
   alignment: Alignment;
   contact: ContactInfo;
+  content_hash: string;
   dictionary_version: number;
   engine_version: string;
   extracted_text: ExtractedText;

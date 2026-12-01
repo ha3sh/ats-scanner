@@ -637,6 +637,11 @@ export default function App() {
             </p>
           )}
           </section>
+
+          <p className="mt-10 border-t border-rule pt-6 text-sm text-muted [overflow-wrap:anywhere]">
+            Engine {phase.report.engine_version} · dictionary v{phase.report.dictionary_version} · report{" "}
+            {phase.report.content_hash.slice(0, 12)}
+          </p>
         </>
       )}
       </main>

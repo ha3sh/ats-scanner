@@ -32,6 +32,7 @@ from ats_scanner.config import (
     MAX_PAGES,
     MIN_JD_CHARS,
 )
+from ats_scanner.core.determinism import report_content_hash
 from ats_scanner.core.dictionary import SkillEntry
 from ats_scanner.core.errors import AppError, ErrorCode
 from ats_scanner.core.pipeline import analyze as analyze_pipeline
@@ -319,6 +320,7 @@ def create_app(
                 schema_version=SCHEMA_VERSION,
                 engine_version=ENGINE_VERSION,
                 dictionary_version=DICTIONARY_VERSION,
+                content_hash="",
                 meta=ReportMeta(
                     filename=filename,
                     size_bytes=size_bytes,
@@ -350,6 +352,8 @@ def create_app(
                 findings=findings,
                 suggestions=suggestions,
             )
+            # The hash excludes itself: attach it only after the report is whole.
+            report = report.model_copy(update={"content_hash": report_content_hash(report)})
             _log_result("ok", filename, size_bytes, duration_ms)
             return report
         except AppError as exc:

@@ -224,8 +224,12 @@ missing terms or near misses, and no wording suggests pass/fail.
 
 No randomness, no network, no model inference. The dictionary version, engine
 version, and a deterministic report content hash are returned with every report.
-A test asserts that two runs on identical inputs produce byte-identical reports;
-the footer line surfaces the versions and hash. There is no re-run button.
+The hash is SHA-256 over the full report serialized as canonical JSON: keys
+sorted, no whitespace, UTF-8. Only `content_hash` itself and the volatile
+`meta.duration_ms` are excluded; every other returned field is included. Two
+runs on identical inputs therefore produce byte-identical response bodies apart
+from `meta.duration_ms`, and the same hash. The footer line surfaces the
+versions and the first 12 hash characters. There is no re-run button.
 
 ## 4. Findings
 
@@ -353,6 +357,9 @@ Each error carries one human sentence and never any JD text.
 Implemented today (later pipeline days extend it):
 
 - `schema_version`, `engine_version`, `dictionary_version`
+- `content_hash`: 64-character lowercase SHA-256 hex string. It covers every
+  returned report field except `content_hash` itself and `meta.duration_ms`,
+  using canonical JSON (sorted keys, no whitespace, UTF-8).
 - `meta`: filename, size_bytes, page_count, method, duration_ms, warnings
 - `extracted_text`: pages with page_number, row_text, column_text, char_count,
   method, warnings
@@ -402,9 +409,9 @@ Implemented today (later pipeline days extend it):
 **Schema freeze.** The report contract is frozen at v1 and committed as
 `tests/fixtures/report.schema.json`, generated from the Pydantic models by
 `uv run poe schema`. `web/src/api/types.ts` is generated from that schema by
-`uv run poe types`. `uv run poe check` fails on drift in either file. Any field
-change requires regenerating the schema and bumping `schema_version` if it
-breaks compatibility.
+`uv run poe types`. `uv run poe check` fails on drift in either file. Adding `content_hash` is an
+additive v1 change, so `schema_version` stays 1. Any field change requires
+regenerating the schema and bumping `schema_version` if it breaks compatibility.
 
 Remaining for later days:
 
