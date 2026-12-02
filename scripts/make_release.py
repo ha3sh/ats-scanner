@@ -2,8 +2,9 @@
 
 The zip contains exactly what a friend needs to run the app from source with uv:
 src/ (including built static assets), pyproject.toml, uv.lock, README.md,
-docs/SPEC.md, and LICENSE if present. It excludes git metadata, virtualenvs,
-node_modules, web sources, tests, caches, and other local files.
+docs/SPEC.md, docs/DEMO.md, LICENSE if present, and the synthetic fixtures
+referenced by the README/demo. It excludes git metadata, virtualenvs,
+node_modules, web sources, other tests, caches, and any local files.
 
 Usage:
     uv run python scripts/make_release.py
@@ -25,7 +26,13 @@ DIST_DIR = ROOT / "dist"
 # included; cache files inside src/ are excluded below.
 INCLUDE_ROOT_FILES = ("pyproject.toml", "uv.lock", "README.md", "LICENSE")
 INCLUDE_ROOT_DIRS = ("src",)
-INCLUDE_DOCS = ("docs/SPEC.md",)
+INCLUDE_DOCS = ("docs/SPEC.md", "docs/DEMO.md")
+INCLUDE_FIXTURE_FILES = ("tests/fixtures/README.md",)
+INCLUDE_FIXTURE_GLOBS = (
+    "tests/fixtures/jds/*.txt",
+    "tests/fixtures/resumes/*.pdf",
+    "tests/fixtures/resumes/*.docx",
+)
 
 # Never ship caches or compiled bytecode, even if they appear under src/.
 EXCLUDED_NAMES = {
@@ -77,6 +84,18 @@ def iter_release_files() -> list[Path]:
         if not path.exists():
             raise SystemExit(f"Missing required release file: {path}")
         selected.append(path)
+    for rel in INCLUDE_FIXTURE_FILES:
+        path = ROOT / rel
+        if not path.exists():
+            raise SystemExit(f"Missing required release file: {path}")
+        selected.append(path)
+    for pattern in INCLUDE_FIXTURE_GLOBS:
+        matches = sorted(ROOT.glob(pattern))
+        if not matches:
+            raise SystemExit(f"Missing required release fixtures: {pattern}")
+        for path in matches:
+            if path.is_file() and not is_excluded(path.relative_to(ROOT)):
+                selected.append(path)
     for dirname in INCLUDE_ROOT_DIRS:
         base = ROOT / dirname
         if not base.exists():

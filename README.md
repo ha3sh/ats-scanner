@@ -62,8 +62,7 @@ browser, and serves the app locally.
 ## Limits
 
 - Resume file: 5 MB max, 10 pages max.
-- Job description: 200 to 20,000 non-space/total characters as validated by the
-  API (at least 200 non-space characters; at most 20,000 characters).
+- Job description: at least 200 non-space characters and at most 20,000 characters.
 
 ## How to read the report
 

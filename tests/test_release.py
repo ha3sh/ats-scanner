@@ -44,9 +44,22 @@ def test_release_zip_contains_runtime_files_and_excludes_dev_junk(tmp_path: Path
         "uv.lock",
         "README.md",
         "docs/SPEC.md",
+        "docs/DEMO.md",
         "src/ats_scanner/__main__.py",
         "src/ats_scanner/static/index.html",
+        "tests/fixtures/README.md",
     }
+    expected.update(
+        path.relative_to(ROOT).as_posix() for path in (ROOT / "tests/fixtures/jds").glob("*.txt")
+    )
+    expected.update(
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "tests/fixtures/resumes").glob("*.pdf")
+    )
+    expected.update(
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "tests/fixtures/resumes").glob("*.docx")
+    )
     assert expected.issubset(names)
     assert "README.md" in names
 
@@ -58,17 +71,24 @@ def test_release_zip_contains_runtime_files_and_excludes_dev_junk(tmp_path: Path
         ".venv/",
         "node_modules/",
         "web/",
-        "tests/",
         ".mypy_cache/",
         ".pytest_cache/",
         ".ruff_cache/",
         "dist/",
     )
     forbidden_names = {"__pycache__", ".DS_Store"}
+    allowed_test_files = {name for name in expected if name.startswith("tests/")}
     for name in names:
         assert not any(name.startswith(prefix) for prefix in forbidden_prefixes), name
         assert not any(part in forbidden_names for part in Path(name).parts), name
         assert not name.endswith((".pyc", ".pyo")), name
+        if name.startswith("tests/"):
+            assert name in allowed_test_files, name
+            assert not name.endswith(".expected.json"), name
+            assert name not in {
+                "tests/fixtures/report.sample.json",
+                "tests/fixtures/report.schema.json",
+            }, name
 
     with zipfile.ZipFile(output) as archive:
         for info in archive.infolist():

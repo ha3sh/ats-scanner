@@ -15,6 +15,9 @@ __pycache__/
 node_modules/
 web/dist/
 
+# Release output
+dist/
+
 # Built frontend is COMMITTED so runtime needs no Node (see docs/ARCHITECTURE.md
 # implementation notes) — explicitly un-ignore it.
 !src/ats_scanner/static/
